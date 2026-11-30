@@ -53,11 +53,13 @@ public class MainCommand implements CommandExecutor, TabCompleter {
             
             <aqua>> <light_purple>/headdrop help</light_purple> <reset>-> you already discovered it!
             
+            <aqua>> <light_purple>/headdrop gui</light_purple> <reset>-> open the Head GUI.
+            
+            <aqua>> <light_purple>/headdrop leaderboard</light_purple> <reset>-> view top head hunters.
+            
             <aqua>> <light_purple>/headdrop reload</light_purple> <reset>-> reload plugin config.
             
-            <aqua>> <light_purple>/myhead</light_purple> <reset>-> Get your head.
-            
-            <aqua>> <light_purple>/head &lt;player Name&gt;</light_purple> <reset>-> Get another player head.
+            <aqua>> <light_purple>/head [player Name]</light_purple> <reset>-> Get your own or another player's head.
             """);
 
             player.sendMessage(message);
@@ -160,9 +162,14 @@ public class MainCommand implements CommandExecutor, TabCompleter {
 
     @Override
     public List<String> onTabComplete(CommandSender sender, Command cmd, String alias, String[] args) {
-
-        if (cmd.getName().equals("headdrop") && args.length ==1){
-            return Arrays.asList("help", "reload", "leaderboard", "gui");
+        if (cmd.getName().equalsIgnoreCase("headdrop") && args.length == 1) {
+            String prefix = args[0].toLowerCase(Locale.ROOT);
+            List<String> completions = new ArrayList<>(4);
+            if ("help".startsWith(prefix)) completions.add("help");
+            if (sender.hasPermission("headdrop.reload") && "reload".startsWith(prefix)) completions.add("reload");
+            if (sender.hasPermission("headdrop.view.leaderboard") && "leaderboard".startsWith(prefix)) completions.add("leaderboard");
+            if (sender.hasPermission("headdrop.gui.view") && "gui".startsWith(prefix)) completions.add("gui");
+            return completions;
         }
         return Collections.emptyList();
     }

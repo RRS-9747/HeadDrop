@@ -151,8 +151,16 @@ public class HeadDrop extends JavaPlugin {
     }
 
     private void registerCommands() {
-        getCommand("head").setExecutor(new Head());
-        getCommand("headdrop").setExecutor(new MainCommand());
+        var headCmd = getCommand("head");
+        if (headCmd != null) {
+            headCmd.setExecutor(new Head());
+        }
+        var mainCmd = getCommand("headdrop");
+        if (mainCmd != null) {
+            MainCommand mainCommand = new MainCommand();
+            mainCmd.setExecutor(mainCommand);
+            mainCmd.setTabCompleter(mainCommand);
+        }
     }
 
     private void registerPlaceholderAPI() {

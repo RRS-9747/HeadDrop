@@ -41,6 +41,7 @@ public class ItemUtils {
         }
 
         itemMeta.lore(finalLore);
+        SkullCreator.markAsHeadDropItem(itemMeta);
         head.setItemMeta(itemMeta);
     }
 

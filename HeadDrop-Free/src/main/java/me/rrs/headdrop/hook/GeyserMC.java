@@ -64,7 +64,7 @@ public class GeyserMC implements EventRegistrar {
             String displayName = head.name().replace("_", " ");
             builder.button(displayName);
             actions.add(() -> {
-                if (player.hasPermission("headdrop.head")) {
+                if (player.hasPermission("headdrop.gui.move") || player.hasPermission("headdrop.take") || player.hasPermission("headdrop.head")) {
                     player.getInventory().addItem(head.getSkull());
                     player.sendMessage("§aClaimed " + displayName + "!");
                 } else {

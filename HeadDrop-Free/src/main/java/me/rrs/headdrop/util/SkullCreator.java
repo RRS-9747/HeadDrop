@@ -6,8 +6,11 @@ import com.google.gson.JsonParser;
 import me.rrs.headdrop.HeadDrop;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
+import org.bukkit.NamespacedKey;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.inventory.meta.SkullMeta;
+import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.profile.PlayerTextures;
 
 import java.net.URI;
@@ -20,8 +23,29 @@ import java.util.logging.Level;
 public class SkullCreator {
 
 	private static final Map<UUID, PlayerProfile> PROFILE_CACHE = new ConcurrentHashMap<>();
+	private static volatile NamespacedKey headMarkerKey;
 
 	private SkullCreator() {}
+
+	public static NamespacedKey getHeadMarkerKey() {
+		NamespacedKey key = headMarkerKey;
+		if (key == null) {
+			HeadDrop plugin = HeadDrop.getInstance();
+			if (plugin != null) {
+				key = new NamespacedKey(plugin, "headdrop_item");
+				headMarkerKey = key;
+			}
+		}
+		return key;
+	}
+
+	public static void markAsHeadDropItem(ItemMeta meta) {
+		if (meta == null) return;
+		NamespacedKey key = getHeadMarkerKey();
+		if (key != null) {
+			meta.getPersistentDataContainer().set(key, PersistentDataType.BYTE, (byte) 1);
+		}
+	}
 
 	public static ItemStack createSkull() {
 		return new ItemStack(Material.PLAYER_HEAD);
@@ -43,6 +67,7 @@ public class SkullCreator {
 
 		SkullMeta meta = (SkullMeta) item.getItemMeta();
 		meta.setOwningPlayer(Bukkit.getOfflinePlayer(name));
+		markAsHeadDropItem(meta);
 		item.setItemMeta(meta);
 
 		return item;
@@ -83,8 +108,9 @@ public class SkullCreator {
 		PlayerProfile profile = getOrCreateProfile(base64, uuid);
 		if (profile != null) {
 			meta.setPlayerProfile(profile);
-			item.setItemMeta(meta);
 		}
+		markAsHeadDropItem(meta);
+		item.setItemMeta(meta);
 
 		return item;
 	}

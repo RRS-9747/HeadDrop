@@ -64,7 +64,7 @@ permissions:
     default: op
     children:
       headdrop.reload: true
-      headdrop.head.: true
+      headdrop.head: true
       headdrop.gui.move: true
       headdrop.notify: true
 
