@@ -16,14 +16,24 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.BlockDropItemEvent;
+import org.bukkit.event.block.BlockExplodeEvent;
+import org.bukkit.event.block.BlockFromToEvent;
+import org.bukkit.event.block.BlockPistonExtendEvent;
+import org.bukkit.event.block.BlockPistonRetractEvent;
 import org.bukkit.event.block.BlockPlaceEvent;
+import org.bukkit.event.entity.EntityExplodeEvent;
+import org.bukkit.event.inventory.PrepareAnvilEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.persistence.PersistentDataContainer;
 import org.bukkit.persistence.PersistentDataType;
 
 import java.util.Arrays;
+import java.util.Collection;
+import java.util.Iterator;
 import java.util.List;
+import java.util.Objects;
+import java.util.concurrent.ThreadLocalRandom;
 import java.util.stream.Collectors;
 
 public class LoreListeners implements Listener {
@@ -68,13 +78,16 @@ public class LoreListeners implements Listener {
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onBlockPlace(BlockPlaceEvent event) {
         ItemStack item = event.getItemInHand();
-        if (item.getType() != Material.PLAYER_HEAD || !item.hasItemMeta()) return;
+        if (item.getType() != Material.PLAYER_HEAD || !item.hasItemMeta())
+            return;
 
         ItemMeta meta = item.getItemMeta();
-        if (meta == null || !isHeadDropItem(meta)) return;
+        if (meta == null || !isHeadDropItem(meta))
+            return;
 
         Block block = event.getBlockPlaced();
-        if (!(block.getState() instanceof TileState tileState)) return;
+        if (!(block.getState() instanceof TileState tileState))
+            return;
 
         PersistentDataContainer container = tileState.getPersistentDataContainer();
         boolean updated = false;
@@ -104,56 +117,179 @@ public class LoreListeners implements Listener {
         }
     }
 
-    @EventHandler(priority = EventPriority.NORMAL, ignoreCancelled = true)
-    public void onBlockDropItem(BlockDropItemEvent event) {
-        if (event.getPlayer().getGameMode() == GameMode.CREATIVE) return;
-        if (!(event.getBlockState() instanceof Skull skull)) return;
+    private boolean isPlayerHeadBlock(Block block) {
+        Material type = block.getType();
+        return type == Material.PLAYER_HEAD || type == Material.PLAYER_WALL_HEAD;
+    }
+
+    private boolean isPreservedHeadDropSkull(Skull skull) {
+        PersistentDataContainer container = skull.getPersistentDataContainer();
+        if (hasForeignKeys(container)) {
+            return false;
+        }
+        return container.has(loreKey, PersistentDataType.STRING)
+                || container.has(nameKey, PersistentDataType.STRING);
+    }
+
+    private boolean applySkullData(Skull skull, ItemStack drop) {
+        if (drop == null || drop.getType() != Material.PLAYER_HEAD)
+            return false;
+
+        ItemMeta meta = drop.getItemMeta();
+        if (meta == null || hasForeignKeys(meta.getPersistentDataContainer()))
+            return false;
 
         PersistentDataContainer container = skull.getPersistentDataContainer();
-        if (hasForeignKeys(container)) return;
+        String nameString = container.get(nameKey, PersistentDataType.STRING);
+        String loreString = container.get(loreKey, PersistentDataType.STRING);
 
-        boolean hasLore = container.has(loreKey, PersistentDataType.STRING);
-        boolean hasName = container.has(nameKey, PersistentDataType.STRING);
+        if (nameString != null) {
+            try {
+                meta.displayName(GsonComponentSerializer.gson().deserialize(nameString));
+            } catch (Exception ignored) {
+            }
+        }
 
-        if (!hasLore && !hasName) return;
+        if (loreString != null) {
+            try {
+                String delimiter = loreString.contains("\n") ? "\n" : "§";
+                List<Component> loreComponents = Arrays.stream(loreString.split(delimiter))
+                        .map(json -> {
+                            try {
+                                return GsonComponentSerializer.gson().deserialize(json);
+                            } catch (JsonParseException e) {
+                                return Component.empty();
+                            }
+                        })
+                        .collect(Collectors.toList());
+                meta.lore(loreComponents);
+            } catch (Exception ignored) {
+            }
+        }
 
-        String nameString = hasName ? container.get(nameKey, PersistentDataType.STRING) : null;
-        String loreString = hasLore ? container.get(loreKey, PersistentDataType.STRING) : null;
+        SkullCreator.markAsHeadDropItem(meta);
+        drop.setItemMeta(meta);
+        return true;
+    }
+
+    private void dropPreservedSkull(Block block, Skull skull, boolean applyPhysics, float dropChance) {
+        Collection<ItemStack> drops = block.getDrops();
+        block.setType(Material.AIR, applyPhysics);
+
+        if (dropChance <= 0.0f)
+            return;
+        if (dropChance < 1.0f && ThreadLocalRandom.current().nextFloat() > dropChance)
+            return;
+
+        for (ItemStack drop : drops) {
+            if (drop == null || drop.getType().isAir())
+                continue;
+            applySkullData(skull, drop);
+            block.getWorld().dropItemNaturally(block.getLocation(), drop);
+        }
+    }
+
+    @EventHandler(priority = EventPriority.NORMAL, ignoreCancelled = true)
+    public void onBlockDropItem(BlockDropItemEvent event) {
+        if (event.getPlayer().getGameMode() == GameMode.CREATIVE)
+            return;
+        if (!(event.getBlockState() instanceof Skull skull))
+            return;
+        if (!isPreservedHeadDropSkull(skull))
+            return;
 
         for (Item droppedEntity : event.getItems()) {
             ItemStack drop = droppedEntity.getItemStack();
-            if (drop.getType() != Material.PLAYER_HEAD) continue;
-
-            ItemMeta meta = drop.getItemMeta();
-            if (meta == null || hasForeignKeys(meta.getPersistentDataContainer())) continue;
-
-            if (nameString != null) {
-                try {
-                    meta.displayName(GsonComponentSerializer.gson().deserialize(nameString));
-                } catch (Exception ignored) {
-                }
+            if (applySkullData(skull, drop)) {
+                droppedEntity.setItemStack(drop);
             }
+        }
+    }
 
-            if (loreString != null) {
-                try {
-                    String delimiter = loreString.contains("\n") ? "\n" : "§";
-                    List<Component> loreComponents = Arrays.stream(loreString.split(delimiter))
-                            .map(json -> {
-                                try {
-                                    return GsonComponentSerializer.gson().deserialize(json);
-                                } catch (JsonParseException e) {
-                                    return Component.empty();
-                                }
-                            })
-                            .collect(Collectors.toList());
-                    meta.lore(loreComponents);
-                } catch (Exception ignored) {
-                }
-            }
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onBlockFromTo(BlockFromToEvent event) {
+        Block toBlock = event.getToBlock();
+        if (!isPlayerHeadBlock(toBlock))
+            return;
+        if (!(toBlock.getState() instanceof Skull skull))
+            return;
+        if (!isPreservedHeadDropSkull(skull))
+            return;
 
-            SkullCreator.markAsHeadDropItem(meta);
-            drop.setItemMeta(meta);
-            droppedEntity.setItemStack(drop);
+        dropPreservedSkull(toBlock, skull, false, 1.0f);
+    }
+
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onPistonExtend(BlockPistonExtendEvent event) {
+        handlePistonBlocks(event.getBlocks());
+    }
+
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onPistonRetract(BlockPistonRetractEvent event) {
+        handlePistonBlocks(event.getBlocks());
+    }
+
+    private void handlePistonBlocks(List<Block> blocks) {
+        for (Block block : blocks) {
+            if (!isPlayerHeadBlock(block))
+                continue;
+            if (!(block.getState() instanceof Skull skull))
+                continue;
+            if (!isPreservedHeadDropSkull(skull))
+                continue;
+
+            dropPreservedSkull(block, skull, false, 1.0f);
+        }
+    }
+
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onEntityExplode(EntityExplodeEvent event) {
+        handleExplosionBlocks(event.blockList(), event.getYield());
+    }
+
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onBlockExplode(BlockExplodeEvent event) {
+        handleExplosionBlocks(event.blockList(), event.getYield());
+    }
+
+    private void handleExplosionBlocks(List<Block> blocks, float yield) {
+        Iterator<Block> it = blocks.iterator();
+        while (it.hasNext()) {
+            Block block = it.next();
+            if (!isPlayerHeadBlock(block))
+                continue;
+            if (!(block.getState() instanceof Skull skull))
+                continue;
+            if (!isPreservedHeadDropSkull(skull))
+                continue;
+
+            it.remove();
+            dropPreservedSkull(block, skull, true, yield);
+        }
+    }
+
+    @EventHandler(priority = EventPriority.HIGH)
+    public void onPrepareAnvil(PrepareAnvilEvent event) {
+        if (!HeadDrop.getInstance().getConfiguration().getBoolean("Config.Block-Anvil-Rename", false)) {
+            return;
+        }
+
+        ItemStack first = event.getInventory().getFirstItem();
+        ItemStack result = event.getResult();
+        if (first == null || result == null || first.getType() != Material.PLAYER_HEAD || !first.hasItemMeta()) {
+            return;
+        }
+
+        ItemMeta firstMeta = first.getItemMeta();
+        if (firstMeta == null || !isHeadDropItem(firstMeta)) {
+            return;
+        }
+
+        ItemMeta resultMeta = result.getItemMeta();
+        Component firstName = firstMeta.displayName();
+        Component resultName = resultMeta != null ? resultMeta.displayName() : null;
+        if (!Objects.equals(firstName, resultName)) {
+            event.setResult(null);
         }
     }
 }

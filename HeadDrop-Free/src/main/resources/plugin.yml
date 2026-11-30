@@ -59,6 +59,10 @@ permissions:
     description: Allows the player to receive HeadDrop update notifications.
     default: op
 
+  headdrop.silentbehead:
+    description: Suppresses global behead broadcast messages for this killer.
+    default: false
+
   headdrop.admin:
     description: Allows admin-level control over head drop settings.
     default: op

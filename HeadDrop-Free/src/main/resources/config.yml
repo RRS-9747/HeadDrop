@@ -7,13 +7,46 @@ Config:
   Enable-Looting: false # Enable looting enchant buff
   Baby-HeadDrop: false # Baby mobs will drop heads too
   Enable-Perm-Chance: false # headdrop.chance.{number} will add extra chance for a player. 1-100
-  Nerf-Spawner: false # Stop mobs from dropping heads spawned from spawnner
+  Nerf-Spawner: false # Stop mobs from dropping heads spawned from spawner (overridden if Spawn-Modifiers is enabled)
+  Drop-To-Inventory: false # Put dropped heads directly into the killer's inventory
+  Charged-Creeper-Behead: false # Charged creeper kills guarantee head drops for all enabled mobs
+  Block-Anvil-Rename: false # Prevent players from renaming HeadDrop heads in anvils
   Bounties: false # Enable bounties feature (Premium version only)
   WorldGuard-Integration: false # Create a headdrop flag and handle region checks
   Disable-Worlds: # Disable headdrop is certain worlds
     - demoWorld
     - demoWorld2
   Debug: false # Silence non-critical console logs
+
+Looting: # Looting chance formula (used when Config.Enable-Looting is true)
+  Mode: "ADDITIVE" # ADDITIVE (base + level * multiplier) or MULTIPLICATIVE (base * (1 + level * multiplier))
+  Multiplier: 1.0 # Bonus per Looting level (e.g. 1.0 = +1% additive or +100% multiplicative)
+
+Weapon-Bonuses: # Extra drop chance (%) based on weapon held in main hand
+  Enable: false
+  Weapons:
+    NETHERITE_AXE: 10.0
+    DIAMOND_AXE: 5.0
+
+Spawn-Modifiers: # Multiply drop chance by SpawnReason (0.0 disables, 1.0 normal)
+  Enable: false
+  Default: 1.0
+  Reasons:
+    NATURAL: 1.0
+    SPAWNER: 0.25
+    TRIAL_SPAWNER: 0.5
+    SPAWNER_EGG: 0.0
+    BREEDING: 0.5
+    COMMAND: 0.0
+
+Anti-Farm: # PvP player head anti-farming settings
+  Player-Cooldown-Seconds: 0 # Cooldown per victim player before their head can drop again (0 = disabled)
+  Block-Same-IP: false # Prevent player head drops when killer and victim share the same IP
+
+Behead-Message: # Broadcast message when a head is dropped (supports MiniMessage + weapon hover)
+  Enable: false
+  Players-Only: true # If false, also announces mob head drops
+  Format: "<gold>[HeadDrop]</gold> <yellow>{KILLER}</yellow> <gray>beheaded</gray> <red>{VICTIM}</red> <gray>using</gray> <aqua>{WEAPON}</aqua><gray>!</gray>"
 
 Require-Weapon: #required weapons to drop head
   Enable: false
@@ -40,6 +73,7 @@ Database: #Database function
 #   Volume: 1.0
 #   Pitch: 1.0
 
+# Placeholders: {KILLER}, {DATE}, {WEAPON}, {WORLD}, {BIOME}, {COORDS}, {DEATH_CAUSE} + PlaceholderAPI
 Lores: # add a blank line/lore if you want to disable lore.
   - "Killed by {KILLER}"
   - "Killed on {DATE}"

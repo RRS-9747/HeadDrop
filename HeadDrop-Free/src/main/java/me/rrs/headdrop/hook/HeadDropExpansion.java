@@ -91,9 +91,11 @@ public class HeadDropExpansion extends PlaceholderExpansion {
         if (player != null && player.isOnline()) {
             Player onlinePlayer = player.getPlayer();
             if (onlinePlayer != null) {
-                if (params.equals("looting_bonus")) return String.valueOf(getLootingLevel(onlinePlayer.getInventory().getItemInMainHand()));
+                ItemStack hand = onlinePlayer.getInventory().getItemInMainHand();
+                if (params.equals("looting_bonus")) return String.valueOf(getLootingBonus(hand));
                 if (params.equals("perm_bonus")) return String.valueOf(getPermBonus(onlinePlayer));
-                if (params.equals("total_bonus")) return String.valueOf(getLootingLevel(onlinePlayer.getInventory().getItemInMainHand()) + getPermBonus(onlinePlayer));
+                if (params.equals("weapon_bonus")) return String.valueOf(getWeaponBonus(hand));
+                if (params.equals("total_bonus")) return String.valueOf(getLootingBonus(hand) + getPermBonus(onlinePlayer) + getWeaponBonus(hand));
             }
         }
 
@@ -149,12 +151,18 @@ public class HeadDropExpansion extends PlaceholderExpansion {
         }
     }
 
-    private double getLootingLevel(ItemStack item) {
+    private double getLootingBonus(ItemStack item) {
         if (item == null || item.getType().isAir()) return 0;
-        if (!HeadDrop.getInstance().getConfiguration().getBoolean("Config.Enable-Looting", false)) return 0;
-        
-        // Match the logic in EntityDeath.java
-        return item.getEnchantmentLevel(Enchantment.LOOTING);
+        var config = HeadDrop.getInstance().getConfiguration();
+        if (!config.getBoolean("Config.Enable-Looting", false)) return 0;
+        return item.getEnchantmentLevel(Enchantment.LOOTING) * config.getDouble("Looting.Multiplier", 1.0);
+    }
+
+    private double getWeaponBonus(ItemStack item) {
+        if (item == null || item.getType().isAir()) return 0;
+        var config = HeadDrop.getInstance().getConfiguration();
+        if (!config.getBoolean("Weapon-Bonuses.Enable", false)) return 0;
+        return config.getDouble("Weapon-Bonuses.Weapons." + item.getType().name(), 0.0);
     }
 
     private int getPermBonus(Player player) {

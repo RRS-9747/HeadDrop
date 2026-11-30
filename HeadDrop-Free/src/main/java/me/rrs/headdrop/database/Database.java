@@ -21,7 +21,7 @@ public class Database {
     }
 
     public record MarketEntry(int id, UUID sellerUuid, String sellerName, String headType,
-                              double price, String status, String category) {}
+                              double price, String status, String category, String itemData) {}
 
     public record SoldNotification(int id, String headType, double price, String buyerName) {}
 
@@ -137,6 +137,7 @@ public class Database {
                     price DOUBLE,
                     status VARCHAR(16) DEFAULT 'ACTIVE',
                     category VARCHAR(32) DEFAULT 'MOB',
+                    item_data TEXT,
                     buyer_name VARCHAR(16),
                     notified BOOLEAN DEFAULT FALSE,
                     listed_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
@@ -169,6 +170,7 @@ public class Database {
             Set<String> marketCols = getColumns(conn, "premium_market");
             ensureColumn(conn, "premium_market", marketCols, "status", "VARCHAR(16) DEFAULT 'ACTIVE'");
             ensureColumn(conn, "premium_market", marketCols, "category", "VARCHAR(32) DEFAULT 'MOB'");
+            ensureColumn(conn, "premium_market", marketCols, "item_data", "TEXT");
             ensureColumn(conn, "premium_market", marketCols, "buyer_name", "VARCHAR(16)");
             ensureColumn(conn, "premium_market", marketCols, "notified", "BOOLEAN DEFAULT FALSE");
         } catch (SQLException e) {
@@ -327,8 +329,12 @@ public class Database {
 
     // region Market
     public void addMarketListing(UUID sellerUuid, String sellerName, String headType, double price, String category) {
-        execute("INSERT INTO premium_market (seller_uuid, seller_name, head_type, price, status, category) VALUES (?, ?, ?, ?, 'ACTIVE', ?)",
-                sellerUuid.toString(), sellerName, headType, price, category);
+        addMarketListing(sellerUuid, sellerName, headType, price, category, null);
+    }
+
+    public void addMarketListing(UUID sellerUuid, String sellerName, String headType, double price, String category, String itemData) {
+        execute("INSERT INTO premium_market (seller_uuid, seller_name, head_type, price, status, category, item_data) VALUES (?, ?, ?, ?, 'ACTIVE', ?, ?)",
+                sellerUuid.toString(), sellerName, headType, price, category, itemData);
     }
 
     public void removeMarketListing(int id) {
@@ -350,13 +356,13 @@ public class Database {
 
     public List<MarketEntry> getMarketListings() {
         return queryList(
-                "SELECT id, seller_uuid, seller_name, head_type, price, status, category FROM premium_market WHERE status = 'ACTIVE' ORDER BY id DESC",
+                "SELECT id, seller_uuid, seller_name, head_type, price, status, category, item_data FROM premium_market WHERE status = 'ACTIVE' ORDER BY id DESC",
                 Database::mapMarketEntry);
     }
 
     public List<MarketEntry> getClaimableListings(UUID sellerUuid) {
         return queryList(
-                "SELECT id, seller_uuid, seller_name, head_type, price, status, category FROM premium_market WHERE seller_uuid = ? AND status IN ('EXPIRED', 'CANCELLED') ORDER BY id DESC",
+                "SELECT id, seller_uuid, seller_name, head_type, price, status, category, item_data FROM premium_market WHERE seller_uuid = ? AND status IN ('EXPIRED', 'CANCELLED') ORDER BY id DESC",
                 Database::mapMarketEntry, sellerUuid.toString());
     }
 
@@ -399,7 +405,8 @@ public class Database {
                 rs.getString("head_type"),
                 rs.getDouble("price"),
                 status != null ? status : "ACTIVE",
-                category != null ? category : "MOB"
+                category != null ? category : "MOB",
+                rs.getString("item_data")
         );
     }
     // endregion
