@@ -291,6 +291,6 @@ public class HeadDrop extends JavaPlugin {
      */
     public void openHeadGUI(Player player) {
         player.sendMessage("§e§lHeadDrop §8» §cThis feature is only available in §6HeadDrop-Premium§c!");
-        player.sendMessage("§eGet it at: §6§nmodrinth.com/plugin/headdrop");
+        player.sendMessage("§eGet it at: §6§nhttps://www.spigotmc.org/resources/111758/");
     }
 }

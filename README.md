@@ -25,7 +25,7 @@ A lightweight, fully customizable player & mob head drop plugin for **Paper** an
   - **GeyserMC** — Automatically registers custom mob skull textures for Bedrock players.
 - **Developer API** — Register custom entity drops via `HeadDropAPI` or listen/modify drops with `HeadDropEvent`.
 
-> **Looking for more?** Check out **HeadDrop Premium** on [Modrinth](https://modrinth.com/plugin/headdrop) for the Head Browser GUI, Head Effects, Achievements, Bounties, Head Market, Head Fusion, Discord Bot integration, and Web Dashboard.
+> **Looking for more?** Check out **[HeadDrop Premium](https://www.spigotmc.org/resources/%E2%9C%85-headdrop-premium-26-fully-customizable.111758/)** on SpigotMC for the Head Browser GUI, Head Effects, Achievements, Bounties, Head Market, Head Fusion, Discord Bot integration, and Web Dashboard.
 
 ---
 
