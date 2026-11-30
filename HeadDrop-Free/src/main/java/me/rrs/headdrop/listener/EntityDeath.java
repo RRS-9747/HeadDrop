@@ -53,8 +53,10 @@ public class EntityDeath implements Listener {
             EntityType.ZOMBIE, Material.ZOMBIE_HEAD
     );
 
-    private record DropModifiers(double lootingLevel, double permBonus, double weaponBonus,
-                                 double spawnMultiplier, boolean chargedCreeperKill) {}
+    private static final String MULTIPLIER_PERMISSION_PREFIX = "headdrop.multiplier.";
+
+    private record DropModifiers(double lootingLevel, double permBonus, double permMultiplier,
+                                 double weaponBonus, double spawnMultiplier, boolean chargedCreeperKill) {}
 
     private final YamlDocument config = HeadDrop.getInstance().getConfiguration();
     private final Map<EntityType, Consumer<EntityDeathEvent>> entityActions = new EnumMap<>(EntityType.class);
@@ -222,7 +224,7 @@ public class EntityDeath implements Listener {
 
     private DropModifiers calculateModifiers(Player killer, double spawnMultiplier, boolean chargedCreeperKill) {
         if (killer == null) {
-            return new DropModifiers(0, 0, 0, spawnMultiplier, chargedCreeperKill);
+            return new DropModifiers(0, 0, 1.0, 0, spawnMultiplier, chargedCreeperKill);
         }
 
         ItemStack weapon = killer.getInventory().getItemInMainHand();
@@ -241,22 +243,56 @@ public class EntityDeath implements Listener {
             }
         }
 
+        double permMultiplier = 1.0;
+        if (config.getBoolean("Config.Enable-Perm-Multiplier", false)) {
+            permMultiplier = getPermissionMultiplier(killer);
+        }
+
         double weaponBonus = 0;
         if (config.getBoolean("Weapon-Bonuses.Enable", false) && !weapon.getType().isAir()) {
             weaponBonus = config.getDouble("Weapon-Bonuses.Weapons." + weapon.getType().name(), 0.0);
         }
 
-        return new DropModifiers(lootingLevel, permBonus, weaponBonus, spawnMultiplier, chargedCreeperKill);
+        return new DropModifiers(lootingLevel, permBonus, permMultiplier, weaponBonus, spawnMultiplier, chargedCreeperKill);
+    }
+
+    public static double getPermissionMultiplier(Player player) {
+        if (player == null) return 1.0;
+        double best = 1.0;
+        for (var permInfo : player.getEffectivePermissions()) {
+            if (!permInfo.getValue()) continue;
+            String perm = permInfo.getPermission().toLowerCase(Locale.ROOT);
+            if (!perm.startsWith(MULTIPLIER_PERMISSION_PREFIX)) continue;
+            try {
+                double val = Double.parseDouble(perm.substring(MULTIPLIER_PERMISSION_PREFIX.length()));
+                if (val > best && Double.isFinite(val)) {
+                    best = val;
+                }
+            } catch (NumberFormatException ignored) {
+            }
+        }
+        return best;
     }
 
     private boolean isDropAllowed(LivingEntity entity, Player killer, boolean chargedCreeperKill) {
+        if (config.getBoolean("Config.Ignore-NPCs", true) && entity.hasMetadata("NPC")) {
+            return false;
+        }
+
         if (!config.getBoolean("Config.Baby-HeadDrop")
                 && entity instanceof Ageable ageable
                 && !ageable.isAdult()) {
             return false;
         }
 
-        if (config.getStringList("Config.Disable-Worlds").contains(entity.getWorld().getName())) {
+        String worldName = entity.getWorld().getName();
+        for (String disabledWorld : config.getStringList("Config.Disable-Worlds")) {
+            if (disabledWorld != null && disabledWorld.equalsIgnoreCase(worldName)) {
+                return false;
+            }
+        }
+
+        if (killer != null && HeadDrop.getInstance().isHeadDropsDisabled(killer)) {
             return false;
         }
 
@@ -287,8 +323,11 @@ public class EntityDeath implements Listener {
     }
 
     private float computeFinalChance(float baseChance, DropModifiers mod) {
+        var boostManager = HeadDrop.getInstance().getBoostManager();
+        double boostMult = boostManager != null ? boostManager.getActiveMultiplier() : 1.0;
+
         if (mod == null) {
-            return Math.min(baseChance + (float) ActionContext.getLootBonus(), 100.0F);
+            return (float) Math.max(0.0, Math.min((baseChance + ActionContext.getLootBonus()) * boostMult, 100.0));
         }
         if (mod.chargedCreeperKill()) {
             return 100.0F;
@@ -303,7 +342,7 @@ public class EntityDeath implements Listener {
             chance = baseChance + (mod.lootingLevel() * multiplier);
         }
         chance += mod.permBonus() + mod.weaponBonus();
-        chance *= mod.spawnMultiplier();
+        chance *= mod.spawnMultiplier() * mod.permMultiplier() * boostMult;
         return (float) Math.max(0.0, Math.min(chance, 100.0));
     }
 
@@ -356,7 +395,7 @@ public class EntityDeath implements Listener {
             if (config.getBoolean("Bot.Enable")) {
                 sendEmbedMessage(killer, victim);
             }
-            updateDatabase(killer, config.getInt(entityType + ".Point"));
+            updateDatabase(killer, config.getInt(entityType + ".Point"), headDropEvent.getHeadVariant());
         }
     }
 
@@ -406,7 +445,13 @@ public class EntityDeath implements Listener {
                 Placeholder.unparsed("killer", killerName),
                 Placeholder.unparsed("victim", victimName),
                 Placeholder.component("weapon", weaponComponent));
-        Bukkit.broadcast(message);
+        HeadDrop plugin = HeadDrop.getInstance();
+        Bukkit.getConsoleSender().sendMessage(message);
+        for (Player recipient : Bukkit.getOnlinePlayers()) {
+            if (!plugin.isBeheadMessagesMuted(recipient)) {
+                recipient.sendMessage(message);
+            }
+        }
     }
 
     private static String formatMaterialName(Material material) {
@@ -421,11 +466,16 @@ public class EntityDeath implements Listener {
     }
 
     private void updateDatabase(Player player, int point) {
+        updateDatabase(player, point, null);
+    }
+
+    private void updateDatabase(Player player, int point, String headVariant) {
         if (!config.getBoolean("Database.Enable")) {
             return;
         }
 
-        final String uuid = player.getUniqueId().toString();
+        final UUID playerUuid = player.getUniqueId();
+        final String uuid = playerUuid.toString();
         final String playerName = player.getName();
         final boolean useUuid = config.getBoolean("Database.Online");
 
@@ -438,6 +488,9 @@ public class EntityDeath implements Listener {
             } else {
                 int currentCount = db.getDataByName(playerName);
                 db.updateDataByName(playerName, currentCount + point);
+            }
+            if (headVariant != null && !headVariant.isBlank()) {
+                db.recordCollectedHead(playerUuid, headVariant);
             }
         });
     }

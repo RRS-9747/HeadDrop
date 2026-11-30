@@ -15,7 +15,10 @@ import me.rrs.headdrop.hook.HeadDropExpansion;
 import me.rrs.headdrop.hook.WorldGuardSupport;
 import me.rrs.headdrop.listener.EntityDeath;
 import me.rrs.headdrop.listener.LoreListeners;
+import me.rrs.headdrop.util.BoostManager;
+import org.bukkit.NamespacedKey;
 import org.bukkit.entity.Player;
+import org.bukkit.persistence.PersistentDataType;
 import me.rrs.headdrop.util.UpdateAPI;
 import org.bstats.bukkit.Metrics;
 import org.bstats.charts.SimplePie;
@@ -63,9 +66,16 @@ public class HeadDrop extends JavaPlugin {
 
     // Core components
     private Database database;
+    private BoostManager boostManager;
+    private NamespacedKey dropsDisabledKey;
+    private NamespacedKey messagesMutedKey;
 
     public Database getDatabase() {
         return database;
+    }
+
+    public BoostManager getBoostManager() {
+        return boostManager;
     }
 
     // Lifecycle methods
@@ -87,6 +97,9 @@ public class HeadDrop extends JavaPlugin {
 
     @Override
     public void onDisable() {
+        if (boostManager != null) {
+            boostManager.shutdown();
+        }
         if (database != null) {
             database.close();
         }
@@ -148,9 +161,14 @@ public class HeadDrop extends JavaPlugin {
     }
 
     private void registerEvents() {
+        this.dropsDisabledKey = new NamespacedKey(this, "drops_disabled");
+        this.messagesMutedKey = new NamespacedKey(this, "messages_muted");
+        this.boostManager = new BoostManager(this);
+
         PluginManager pm = getServer().getPluginManager();
         pm.registerEvents(new EntityDeath(), this);
         pm.registerEvents(new LoreListeners(), this);
+        pm.registerEvents(boostManager, this);
     }
 
     private void registerCommands() {
@@ -295,6 +313,38 @@ public class HeadDrop extends JavaPlugin {
         if (config == null || config.getBoolean("Config.Debug", false)) {
             getLogger().info(message);
         }
+    }
+
+    public boolean isHeadDropsDisabled(Player player) {
+        if (player == null || dropsDisabledKey == null) return false;
+        return player.getPersistentDataContainer().has(dropsDisabledKey, PersistentDataType.BYTE);
+    }
+
+    public boolean toggleHeadDrops(Player player) {
+        if (player == null || dropsDisabledKey == null) return false;
+        var pdc = player.getPersistentDataContainer();
+        if (pdc.has(dropsDisabledKey, PersistentDataType.BYTE)) {
+            pdc.remove(dropsDisabledKey);
+            return false;
+        }
+        pdc.set(dropsDisabledKey, PersistentDataType.BYTE, (byte) 1);
+        return true;
+    }
+
+    public boolean isBeheadMessagesMuted(Player player) {
+        if (player == null || messagesMutedKey == null) return false;
+        return player.getPersistentDataContainer().has(messagesMutedKey, PersistentDataType.BYTE);
+    }
+
+    public boolean toggleBeheadMessages(Player player) {
+        if (player == null || messagesMutedKey == null) return false;
+        var pdc = player.getPersistentDataContainer();
+        if (pdc.has(messagesMutedKey, PersistentDataType.BYTE)) {
+            pdc.remove(messagesMutedKey);
+            return false;
+        }
+        pdc.set(messagesMutedKey, PersistentDataType.BYTE, (byte) 1);
+        return true;
     }
 
     /**

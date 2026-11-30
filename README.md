@@ -13,19 +13,20 @@ A lightweight, fully customizable player & mob head drop plugin for **Paper** an
 
 ## Features
 
-- **Player & 900+ Mob / Variant Heads** — Supports players, mobs, and detailed mob variants (axolotls, bees, cats with collar colors, copper golems, foxes, frogs, goats, horses, llamas, pandas, parrots, rabbits, sheep + `jeb_`, shulkers, tropical fish, villagers & zombie villagers, wolves, happy ghasts, nautilus, camel husk, parched, sulfur cube, and more).
-- **Flexible Drop Chance System** — Per-mob drop toggles, drop percentages, optional Looting enchantment bonus, permission-based chance bonuses (`headdrop.chance.1`–`headdrop.chance.100`), required weapon whitelist, baby mob toggle, spawner mob nerf, and per-world disabling.
-- **Persistent Names & Lore** — Customizable head lore with `{KILLER}`, `{DATE}`, `{WEAPON}`, and PlaceholderAPI support. Display names and lore persist when HeadDrop heads are placed and broken without interfering with custom heads from other plugins.
+- **Player & 904 Mob / Variant Heads** — Supports players, mobs, and detailed mob variants (axolotls, bees, cats with collar colors, copper golems, foxes, frogs, goats, horses, llamas, pandas, parrots, rabbits, sheep + `jeb_`, shulkers, tropical fish, villagers & zombie villagers, wolves, happy ghasts, nautilus, camel husk, parched, sulfur cube, and more).
+- **Flexible Drop Chance & Modifier System** — Per-mob drop toggles & percentages, `ADDITIVE` or `MULTIPLICATIVE` Looting scaling, weapon bonuses (`Weapon-Bonuses`), granular `SpawnReason` multipliers (`Spawn-Modifiers`), permission bonuses (`headdrop.chance.1`–`100` & `headdrop.multiplier.<value>`), timed global boost events (`/hd boost`), charged creeper universal beheading, required weapon whitelist, baby mob toggle, NPC protection, and per-world disabling.
+- **Anti-Farm & PvP Controls** — Per-victim PvP drop cooldowns (`Anti-Farm.Player-Cooldown-Seconds`), same-IP/self-kill protection (`Anti-Farm.Block-Same-IP`), direct-to-inventory drops (`Drop-To-Inventory`), anvil rename blocking (`Block-Anvil-Rename`), personal drop/message toggles (`/hd toggle`), and MiniMessage behead broadcasts with weapon hover tooltips (`Behead-Message`).
+- **Persistent Names, Lore & Inspection** — Customizable head lore with `{KILLER}`, `{DATE}`, `{WEAPON}`, `{WORLD}`, `{BIOME}`, `{COORDS}`, `{DEATH_CAUSE}`, and PlaceholderAPI support. Display names and lore persist across breaking, water/lava flow, pistons, and explosions — and can be inspected in place via **Shift + Right-Click**.
 - **Note Block Sounds** — Configurable mob note block sounds per head.
-- **Database & Leaderboard** — Built-in HikariCP SQLite / JDBC storage for head hunter points, top-10 leaderboard, and automatic inactive data cleanup.
+- **Database & Leaderboard** — Built-in HikariCP SQLite / JDBC storage for head hunter points, exact variant tracking, top-10 leaderboard, and automatic inactive data cleanup.
 - **Native Paper & Folia Support** — Region-safe scheduling for Folia and async database/update tasks.
 - **Plugin Integrations:**
-  - **PlaceholderAPI** — Player points, leaderboard ranks, mob config values, and drop-chance bonuses.
+  - **PlaceholderAPI** — Player points, leaderboard ranks, mob config values, weapon/looting/permission bonuses, and active boost event placeholders.
   - **WorldGuard** — Registers a `HeadDrop` region flag to allow or block head drops per region.
   - **GeyserMC** — Automatically registers custom mob skull textures for Bedrock players.
-- **Developer API** — Register custom entity drops via `HeadDropAPI` or listen/modify drops with `HeadDropEvent`.
+- **Developer API** — Register custom entity drops via `HeadDropAPI` or listen/modify drops (including exact `getHeadVariant()`) with `HeadDropEvent`.
 
-> **Looking for more?** Check out **[HeadDrop Premium](https://www.spigotmc.org/resources/%E2%9C%85-headdrop-premium-26-fully-customizable.111758/)** on SpigotMC for the Head Browser GUI, Head Effects, Achievements, Bounties, Head Market, Head Fusion, Discord Bot integration, and Web Dashboard.
+> **Looking for more?** Check out **[HeadDrop Premium](https://www.spigotmc.org/resources/%E2%9C%85-headdrop-premium-26-fully-customizable.111758/)** on SpigotMC for the Head Browser GUI, 904-Variant HeadDex Collection Book, Drop Particles & Sounds, Head Effects, Achievements, Mob & Player-Placed PvP Bounties, Head Market (with full texture preservation, search, and sorting), Head Fusion, Discord Bot integration, and Web Dashboard.
 
 ---
 
@@ -47,6 +48,8 @@ For full configuration details, check the [Wiki](https://github.com/RRS-9747/Hea
 | `/headdrop help` | `/hd help` | Show plugin command help | — |
 | `/headdrop reload` | `/hd reload` | Reload `config.yml` and `lang.yml` | `headdrop.reload` |
 | `/headdrop leaderboard` | `/hd leaderboard` | View the top 10 head hunters (requires Database) | `headdrop.view.leaderboard` |
+| `/headdrop toggle [drops\|messages]` | `/hd toggle` | Toggle personal head drops or behead broadcast messages | `headdrop.toggle` |
+| `/headdrop boost <mult> <min> \| stop \| status` | `/hd boost` | Start, inspect, or stop a timed global drop boost event | `headdrop.boost` |
 | `/headdrop gui` | `/hd gui` | Open the Head Browser GUI *(Premium)* | `headdrop.gui.view` |
 | `/headdrop debug` | `/hd debug` | Generate a `debug.txt` report *(Console only)* | Console |
 | `/head [player]` | `/skull [player]` | Get your own or another player's head | `headdrop.head` |
@@ -57,7 +60,7 @@ For full configuration details, check the [Wiki](https://github.com/RRS-9747/Hea
 
 | Permission | Description | Default |
 | --- | --- | --- |
-| `headdrop.admin` | Grants `reload`, `head`, `gui.move`, and `notify` | `op` |
+| `headdrop.admin` | Grants `reload`, `head`, `gui.move`, `notify`, and `boost` | `op` |
 | `headdrop.reload` | Reload plugin configuration and language files | `op` |
 | `headdrop.head` | Obtain your own or another player's head via `/head` | `op` |
 | `headdrop.view.leaderboard` | View `/headdrop leaderboard` | `true` |
@@ -65,8 +68,12 @@ For full configuration details, check the [Wiki](https://github.com/RRS-9747/Hea
 | `headdrop.gui.move` | Take heads from the HeadDrop GUI | `op` |
 | `headdrop.killer` | Allow a player to trigger head drops when killing mobs/players | `true` |
 | `headdrop.player` | Allow a player to drop their own head on death | `true` |
+| `headdrop.toggle` | Toggle personal head drops and behead messages via `/hd toggle` | `true` |
+| `headdrop.boost` | Start or stop timed global drop boost events via `/hd boost` | `op` |
+| `headdrop.silentbehead` | Suppress global behead broadcasts for this killer | `false` |
 | `headdrop.notify` | Receive update notifications on join/check | `op` |
 | `headdrop.chance.1` – `headdrop.chance.100` | Add +1% to +100% bonus drop chance when `Enable-Perm-Chance` is enabled | `false` |
+| `headdrop.multiplier.<value>` | Multiply drop chance (e.g. `headdrop.multiplier.1.5`) when `Enable-Perm-Multiplier` is enabled | `false` |
 
 ---
 
@@ -81,8 +88,12 @@ For full configuration details, check the [Wiki](https://github.com/RRS-9747/Hea
 | `%headdrop_mob_points_<MOB>%` | Configured points for `<MOB>` |
 | `%headdrop_mob_enabled_<MOB>%` | Whether head drops are enabled for `<MOB>` |
 | `%headdrop_looting_bonus%` | Current Looting bonus from the player's held weapon |
-| `%headdrop_perm_bonus%` | Player's permission-based drop chance bonus |
-| `%headdrop_total_bonus%` | Combined Looting + permission drop chance bonus |
+| `%headdrop_perm_bonus%` | Player's additive permission drop chance bonus (`headdrop.chance.<n>`) |
+| `%headdrop_perm_multiplier%` | Player's multiplicative permission boost (`headdrop.multiplier.<v>`) |
+| `%headdrop_weapon_bonus%` | Configured weapon bonus for the player's held item |
+| `%headdrop_total_bonus%` | Combined Looting + permission + weapon additive bonus |
+| `%headdrop_boost_multiplier%` | Active global boost event multiplier (`1` if inactive) |
+| `%headdrop_boost_remaining%` | Remaining time on the active global boost event |
 
 ---
 

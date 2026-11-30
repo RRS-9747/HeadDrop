@@ -7,6 +7,9 @@ Config:
   Enable-Looting: false # Enable looting enchant buff
   Baby-HeadDrop: false # Baby mobs will drop heads too
   Enable-Perm-Chance: false # headdrop.chance.{number} will add extra chance for a player. 1-100
+  Enable-Perm-Multiplier: false # headdrop.multiplier.{value} multiplies drop chance (e.g. headdrop.multiplier.1.5 or 2)
+  Ignore-NPCs: true # Prevent Citizens / plugin NPCs from dropping heads
+  Inspect-Placed-Heads: true # Shift + Right-Click placed heads to inspect killer/date/weapon info
   Nerf-Spawner: false # Stop mobs from dropping heads spawned from spawner (overridden if Spawn-Modifiers is enabled)
   Drop-To-Inventory: false # Put dropped heads directly into the killer's inventory
   Charged-Creeper-Behead: false # Charged creeper kills guarantee head drops for all enabled mobs

@@ -25,6 +25,8 @@ public class Database {
 
     public record SoldNotification(int id, String headType, double price, String buyerName) {}
 
+    public record PlayerBountySummary(UUID targetUuid, String targetName, double totalAmount, int bountyCount) {}
+
     private final YamlDocument config = HeadDrop.getInstance().getConfiguration();
     private final Logger logger = HeadDrop.getInstance().getLogger();
     private boolean isSQLite;
@@ -144,11 +146,24 @@ public class Database {
                 );
                 """.formatted(autoInc);
 
+        String createPlayerBounties = """
+                CREATE TABLE IF NOT EXISTS premium_player_bounties (
+                    id INTEGER PRIMARY KEY %s,
+                    target_uuid VARCHAR(36),
+                    target_name VARCHAR(16),
+                    placer_uuid VARCHAR(36),
+                    placer_name VARCHAR(16),
+                    amount DOUBLE,
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                );
+                """.formatted(autoInc);
+
         execute(createHeadDrop);
         execute(createBounties);
         execute(createAchievements);
         execute(createCollectedHeads);
         execute(createMarket);
+        execute(createPlayerBounties);
         addMissingColumns();
     }
 
@@ -305,6 +320,68 @@ public class Database {
 
     public void clearAllBountyData() {
         execute("DELETE FROM premium_bounties");
+    }
+
+    public void addPlayerBounty(UUID targetUuid, String targetName, UUID placerUuid, String placerName, double amount) {
+        execute("INSERT INTO premium_player_bounties (target_uuid, target_name, placer_uuid, placer_name, amount) VALUES (?, ?, ?, ?, ?)",
+                targetUuid.toString(), targetName, placerUuid.toString(), placerName, amount);
+    }
+
+    public List<PlayerBountySummary> getPlayerBountySummaries() {
+        return queryList(
+                "SELECT target_uuid, MAX(target_name) AS target_name, SUM(amount) AS total_amount, COUNT(*) AS bounty_count "
+                        + "FROM premium_player_bounties GROUP BY target_uuid ORDER BY total_amount DESC",
+                rs -> new PlayerBountySummary(
+                        UUID.fromString(rs.getString("target_uuid")),
+                        rs.getString("target_name"),
+                        rs.getDouble("total_amount"),
+                        rs.getInt("bounty_count")));
+    }
+
+    public double getTotalPlayerBounty(UUID targetUuid) {
+        return queryOne(
+                "SELECT COALESCE(SUM(amount), 0) FROM premium_player_bounties WHERE target_uuid = ?",
+                rs -> rs.getDouble(1),
+                0.0,
+                targetUuid.toString());
+    }
+
+    public synchronized double claimPlayerBounties(UUID targetUuid) {
+        if (dataSource == null || targetUuid == null) return 0.0;
+        String uuidStr = targetUuid.toString();
+        try (Connection conn = dataSource.getConnection()) {
+            boolean prevAutoCommit = conn.getAutoCommit();
+            conn.setAutoCommit(false);
+            try {
+                double total = 0.0;
+                try (PreparedStatement sel = conn.prepareStatement(
+                        "SELECT COALESCE(SUM(amount), 0) FROM premium_player_bounties WHERE target_uuid = ?")) {
+                    sel.setString(1, uuidStr);
+                    try (ResultSet rs = sel.executeQuery()) {
+                        if (rs.next()) {
+                            total = rs.getDouble(1);
+                        }
+                    }
+                }
+                if (total > 0.0) {
+                    try (PreparedStatement del = conn.prepareStatement(
+                            "DELETE FROM premium_player_bounties WHERE target_uuid = ?")) {
+                        del.setString(1, uuidStr);
+                        del.executeUpdate();
+                    }
+                }
+                conn.commit();
+                return total;
+            } catch (SQLException e) {
+                conn.rollback();
+                throw e;
+            } finally {
+                conn.setAutoCommit(prevAutoCommit);
+            }
+        } catch (SQLException e) {
+            logger.log(Level.SEVERE, "Database error while claiming player bounties", e);
+            return 0.0;
+        }
     }
     // endregion
 

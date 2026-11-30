@@ -2,6 +2,8 @@ package me.rrs.headdrop.hook;
 
 import me.clip.placeholderapi.expansion.PlaceholderExpansion;
 import me.rrs.headdrop.HeadDrop;
+import me.rrs.headdrop.listener.EntityDeath;
+import me.rrs.headdrop.util.BoostManager;
 import org.bukkit.OfflinePlayer;
 import org.bukkit.enchantments.Enchantment;
 import org.bukkit.entity.Player;
@@ -87,6 +89,15 @@ public class HeadDropExpansion extends PlaceholderExpansion {
             if (parts[1].equals("enabled")) return String.valueOf(config.getBoolean(mobName + ".Drop", false));
         }
 
+        if (params.equals("boost_multiplier")) {
+            BoostManager bm = HeadDrop.getInstance().getBoostManager();
+            return BoostManager.formatMultiplier(bm != null ? bm.getActiveMultiplier() : 1.0);
+        }
+        if (params.equals("boost_remaining")) {
+            BoostManager bm = HeadDrop.getInstance().getBoostManager();
+            return (bm != null && bm.isActive()) ? bm.formatRemaining() : "00m 00s";
+        }
+
         // Real-time Bonus Placeholders (requires online player)
         if (player != null && player.isOnline()) {
             Player onlinePlayer = player.getPlayer();
@@ -94,6 +105,11 @@ public class HeadDropExpansion extends PlaceholderExpansion {
                 ItemStack hand = onlinePlayer.getInventory().getItemInMainHand();
                 if (params.equals("looting_bonus")) return String.valueOf(getLootingBonus(hand));
                 if (params.equals("perm_bonus")) return String.valueOf(getPermBonus(onlinePlayer));
+                if (params.equals("perm_multiplier")) {
+                    double mult = HeadDrop.getInstance().getConfiguration().getBoolean("Config.Enable-Perm-Multiplier", false)
+                            ? EntityDeath.getPermissionMultiplier(onlinePlayer) : 1.0;
+                    return BoostManager.formatMultiplier(mult);
+                }
                 if (params.equals("weapon_bonus")) return String.valueOf(getWeaponBonus(hand));
                 if (params.equals("total_bonus")) return String.valueOf(getLootingBonus(hand) + getPermBonus(onlinePlayer) + getWeaponBonus(hand));
             }

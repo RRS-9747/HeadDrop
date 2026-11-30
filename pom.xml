@@ -6,7 +6,7 @@
 
     <groupId>me.rrs</groupId>
     <artifactId>HeadDrop</artifactId>
-    <version>26.6</version>
+    <version>26.7</version>
     <packaging>pom</packaging>
 
     <modules>

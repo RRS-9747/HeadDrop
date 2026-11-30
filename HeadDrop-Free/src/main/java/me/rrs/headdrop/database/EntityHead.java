@@ -1880,9 +1880,45 @@ public enum EntityHead {
                         }
                   }
                   meta.displayName(displayName);
+                  NamespacedKey vKey = getVariantKey();
+                  if (vKey != null) {
+                        meta.getPersistentDataContainer().set(vKey, org.bukkit.persistence.PersistentDataType.STRING, this.name());
+                  }
                   skull.setItemMeta(meta);
             }
             return skull;
+      }
+
+      private static volatile NamespacedKey variantKey;
+
+      public static NamespacedKey getVariantKey() {
+            NamespacedKey key = variantKey;
+            if (key == null) {
+                  HeadDrop plugin = HeadDrop.getInstance();
+                  if (plugin != null) {
+                        key = new NamespacedKey(plugin, "head_variant");
+                        variantKey = key;
+                  }
+            }
+            return key;
+      }
+
+      public static String getVariantName(ItemStack item) {
+            if (item == null || !item.hasItemMeta()) return null;
+            ItemMeta meta = item.getItemMeta();
+            NamespacedKey key = getVariantKey();
+            if (meta == null || key == null) return null;
+            return meta.getPersistentDataContainer().get(key, org.bukkit.persistence.PersistentDataType.STRING);
+      }
+
+      public static EntityHead fromItem(ItemStack item) {
+            String variant = getVariantName(item);
+            if (variant == null || variant.isBlank()) return null;
+            try {
+                  return EntityHead.valueOf(variant);
+            } catch (IllegalArgumentException ignored) {
+                  return null;
+            }
       }
 
       public String getName() {

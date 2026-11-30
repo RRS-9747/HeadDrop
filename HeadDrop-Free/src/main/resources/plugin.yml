@@ -63,6 +63,14 @@ permissions:
     description: Suppresses global behead broadcast messages for this killer.
     default: false
 
+  headdrop.toggle:
+    description: Allows the player to toggle personal head drops and behead messages.
+    default: true
+
+  headdrop.boost:
+    description: Allows starting or stopping global timed head drop boost events.
+    default: op
+
   headdrop.admin:
     description: Allows admin-level control over head drop settings.
     default: op
@@ -71,6 +79,7 @@ permissions:
       headdrop.head: true
       headdrop.gui.move: true
       headdrop.notify: true
+      headdrop.boost: true
 
 libraries:
   - com.zaxxer:HikariCP:${hikaricp.version}

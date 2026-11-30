@@ -4,6 +4,7 @@ import com.google.gson.JsonParseException;
 import me.rrs.headdrop.HeadDrop;
 import me.rrs.headdrop.util.SkullCreator;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.serializer.gson.GsonComponentSerializer;
 import org.bukkit.GameMode;
 import org.bukkit.Material;
@@ -15,6 +16,7 @@ import org.bukkit.entity.Item;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
+import org.bukkit.event.block.Action;
 import org.bukkit.event.block.BlockDropItemEvent;
 import org.bukkit.event.block.BlockExplodeEvent;
 import org.bukkit.event.block.BlockFromToEvent;
@@ -23,6 +25,8 @@ import org.bukkit.event.block.BlockPistonRetractEvent;
 import org.bukkit.event.block.BlockPlaceEvent;
 import org.bukkit.event.entity.EntityExplodeEvent;
 import org.bukkit.event.inventory.PrepareAnvilEvent;
+import org.bukkit.event.player.PlayerInteractEvent;
+import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.persistence.PersistentDataContainer;
@@ -290,6 +294,58 @@ public class LoreListeners implements Listener {
         Component resultName = resultMeta != null ? resultMeta.displayName() : null;
         if (!Objects.equals(firstName, resultName)) {
             event.setResult(null);
+        }
+    }
+
+    @EventHandler(priority = EventPriority.NORMAL, ignoreCancelled = true)
+    public void onInspectSkull(PlayerInteractEvent event) {
+        if (event.getAction() != Action.RIGHT_CLICK_BLOCK || event.getHand() != EquipmentSlot.HAND) {
+            return;
+        }
+        if (!event.getPlayer().isSneaking()) {
+            return;
+        }
+        if (!HeadDrop.getInstance().getConfiguration().getBoolean("Config.Inspect-Placed-Heads", true)) {
+            return;
+        }
+
+        // Allow sneaking to place blocks against placed skulls without interference
+        ItemStack handItem = event.getItem();
+        if (handItem != null && !handItem.getType().isAir() && handItem.getType().isBlock()) {
+            return;
+        }
+
+        Block block = event.getClickedBlock();
+        if (block == null || !isPlayerHeadBlock(block)) return;
+        if (!(block.getState() instanceof Skull skull)) return;
+        if (!isPreservedHeadDropSkull(skull)) return;
+
+        event.setCancelled(true);
+
+        PersistentDataContainer container = skull.getPersistentDataContainer();
+        String nameString = container.get(nameKey, PersistentDataType.STRING);
+        String loreString = container.get(loreKey, PersistentDataType.STRING);
+
+        Component title = Component.text("Placed Head", NamedTextColor.YELLOW);
+        if (nameString != null) {
+            try {
+                title = GsonComponentSerializer.gson().deserialize(nameString);
+            } catch (Exception ignored) {
+            }
+        }
+
+        var player = event.getPlayer();
+        player.sendMessage(Component.text("[HeadDrop] ", NamedTextColor.GOLD).append(title));
+
+        if (loreString != null && !loreString.isBlank()) {
+            String delimiter = loreString.contains("\n") ? "\n" : "§";
+            for (String json : loreString.split(delimiter)) {
+                try {
+                    Component line = GsonComponentSerializer.gson().deserialize(json);
+                    player.sendMessage(Component.text(" • ", NamedTextColor.DARK_GRAY).append(line));
+                } catch (Exception ignored) {
+                }
+            }
         }
     }
 }
