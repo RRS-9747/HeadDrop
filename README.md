@@ -14,7 +14,7 @@ A lightweight, fully customizable player & mob head drop plugin for **Paper** an
 ## Features
 
 - **Player & 890+ Mob / Variant Heads** — Supports players, mobs, and detailed mob variants (axolotls, bees, cats with collar colors, copper golems, foxes, frogs, goats, horses, llamas, pandas, parrots, rabbits, sheep + `jeb_`, shulkers, tropical fish, villagers & zombie villagers, wolves, happy ghasts, nautilus, camel husk, parched, sulfur cube, and more).
-- **Flexible Drop Chance System** — Per-mob drop toggles, drop percentages, optional Looting enchantment bonus, permission-based chance bonuses (`headdrop.chance1`–`headdrop.chance100`), required weapon whitelist, baby mob toggle, spawner mob nerf, and per-world disabling.
+- **Flexible Drop Chance System** — Per-mob drop toggles, drop percentages, optional Looting enchantment bonus, permission-based chance bonuses (`headdrop.chance.1`–`headdrop.chance.100`), required weapon whitelist, baby mob toggle, spawner mob nerf, and per-world disabling.
 - **Persistent Names & Lore** — Customizable head lore with `{KILLER}`, `{DATE}`, `{WEAPON}`, and PlaceholderAPI support. Display names and lore persist when HeadDrop heads are placed and broken without interfering with custom heads from other plugins.
 - **Note Block Sounds** — Configurable mob note block sounds per head.
 - **Database & Leaderboard** — Built-in HikariCP SQLite / JDBC storage for head hunter points, top-10 leaderboard, and automatic inactive data cleanup.
@@ -66,7 +66,7 @@ For full configuration details, check the [Wiki](https://github.com/RRS-9747/Hea
 | `headdrop.killer` | Allow a player to trigger head drops when killing mobs/players | `true` |
 | `headdrop.player` | Allow a player to drop their own head on death | `true` |
 | `headdrop.notify` | Receive update notifications on join/check | `op` |
-| `headdrop.chance1` – `headdrop.chance100` | Add +1% to +100% bonus drop chance when `Enable-Perm-Chance` is enabled | `false` |
+| `headdrop.chance.1` – `headdrop.chance.100` | Add +1% to +100% bonus drop chance when `Enable-Perm-Chance` is enabled | `false` |
 
 ---
 

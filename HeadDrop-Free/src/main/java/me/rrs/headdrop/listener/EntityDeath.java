@@ -48,7 +48,7 @@ public class EntityDeath implements Listener {
     private static final String[] CHANCE_PERMISSIONS = new String[101];
     static {
         for (int i = 1; i <= 100; i++) {
-            CHANCE_PERMISSIONS[i] = "headdrop.chance" + i;
+            CHANCE_PERMISSIONS[i] = "headdrop.chance." + i;
         }
     }
     private static final Map<String, EntityHead> TROPICAL_FISH_HEADS = Map.ofEntries(

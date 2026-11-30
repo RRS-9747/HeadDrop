@@ -25,7 +25,7 @@ public class HeadDropExpansion extends PlaceholderExpansion {
     private static final String[] CHANCE_PERMISSIONS = new String[101];
     static {
         for (int i = 1; i <= 100; i++) {
-            CHANCE_PERMISSIONS[i] = "headdrop.chance" + i;
+            CHANCE_PERMISSIONS[i] = "headdrop.chance." + i;
         }
     }
     @Override
