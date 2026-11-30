@@ -79,6 +79,9 @@ public class LoreListeners implements Listener {
         if (event.getPlayer().getGameMode() == GameMode.CREATIVE) return;
 
         Block block = event.getBlock();
+        Material type = block.getType();
+        if (type != Material.PLAYER_HEAD && type != Material.PLAYER_WALL_HEAD) return;
+
         if (!(block.getState() instanceof Skull skull)) return;
 
         PersistentDataContainer container = skull.getPersistentDataContainer();

@@ -28,8 +28,21 @@ import org.geysermc.geyser.api.event.lifecycle.GeyserDefineCustomSkullsEvent;
 
 import java.io.File;
 import java.io.IOException;
+import java.util.concurrent.TimeUnit;
+import java.util.logging.Level;
 
 public class HeadDrop extends JavaPlugin {
+
+    private static final boolean IS_FOLIA = detectFolia();
+
+    private static boolean detectFolia() {
+        try {
+            Class.forName("io.papermc.paper.threadedregions.RegionizedServer");
+            return true;
+        } catch (ClassNotFoundException e) {
+            return false;
+        }
+    }
 
     // Instance management
     private static HeadDrop instance;
@@ -76,7 +89,9 @@ public class HeadDrop extends JavaPlugin {
 
     @Override
     public void onDisable() {
-        // Core teardown logic if needed
+        if (database != null) {
+            database.close();
+        }
     }
 
     // region Configuration & Setup
@@ -85,8 +100,7 @@ public class HeadDrop extends JavaPlugin {
             lang = createYamlDocument("lang.yml", "Version");
             config = createYamlDocument("config.yml", "Config.Version");
         } catch (IOException e) {
-            logSevere("Failed to load configurations!");
-            e.printStackTrace();
+            getLogger().log(Level.SEVERE, "Failed to load configurations!", e);
         }
     }
 
@@ -160,8 +174,13 @@ public class HeadDrop extends JavaPlugin {
 
     // region Update Checking
     private void startUpdateChecker() {
-        if (isFolia()) {
-            checkForUpdates();
+        if (IS_FOLIA) {
+            getServer().getAsyncScheduler().runAtFixedRate(
+                    this,
+                    task -> checkForUpdates(),
+                    0L,
+                    40L,
+                    TimeUnit.MINUTES);
             return;
         }
 
@@ -212,11 +231,33 @@ public class HeadDrop extends JavaPlugin {
     }
 
     public boolean isFolia() {
-        try {
-            Class.forName("io.papermc.paper.threadedregions.RegionizedServer");
-            return true;
-        } catch (ClassNotFoundException e) {
-            return false;
+        return IS_FOLIA;
+    }
+
+    public void runAsync(Runnable task) {
+        if (IS_FOLIA) {
+            getServer().getAsyncScheduler().runNow(this, scheduledTask -> task.run());
+        } else {
+            getServer().getScheduler().runTaskAsynchronously(this, task);
+        }
+    }
+
+    public void runForPlayer(Player player, Runnable task) {
+        if (player == null || !player.isOnline()) {
+            return;
+        }
+        if (IS_FOLIA) {
+            player.getScheduler().run(this, scheduledTask -> {
+                if (player.isOnline()) {
+                    task.run();
+                }
+            }, null);
+        } else {
+            getServer().getScheduler().runTask(this, () -> {
+                if (player.isOnline()) {
+                    task.run();
+                }
+            });
         }
     }
 

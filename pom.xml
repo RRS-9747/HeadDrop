@@ -6,7 +6,7 @@
 
     <groupId>me.rrs</groupId>
     <artifactId>HeadDrop</artifactId>
-    <version>1.0</version>
+    <version>26.5</version>
     <packaging>pom</packaging>
 
     <modules>
@@ -28,14 +28,33 @@
     </profiles>
 
     <properties>
-        <maven.compiler.source>21</maven.compiler.source>
-        <maven.compiler.target>21</maven.compiler.target>
+        <maven.compiler.release>21</maven.compiler.release>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+
+        <!-- Core Dependency Versions -->
+        <paper-api.version>26.3.build.271-stable</paper-api.version>
+        <boosted-yaml.version>1.3.8</boosted-yaml.version>
+        <bstats.version>3.2.1</bstats.version>
+        <hikaricp.version>7.1.0</hikaricp.version>
+        <json.version>20260814</json.version>
+
+        <!-- Hook Dependency Versions -->
+        <discordutils.version>3.2.1</discordutils.version>
+        <jda.version>6.7.0</jda.version>
+        <placeholderapi.version>2.12.3</placeholderapi.version>
+        <worldguard.version>7.1.0-SNAPSHOT</worldguard.version>
+        <geyser.version>2.12.1-SNAPSHOT</geyser.version>
+        <cumulus.version>1.1.2</cumulus.version>
+        <vault.version>1.7.1</vault.version>
     </properties>
 
     <repositories>
         <repository>
-            <id>opencollab-snapshot</id>
+            <id>papermc</id>
+            <url>https://repo.papermc.io/repository/maven-public/</url>
+        </repository>
+        <repository>
+            <id>opencollab-main</id>
             <url>https://repo.opencollab.dev/main/</url>
         </repository>
         <repository>
@@ -43,32 +62,12 @@
             <url>https://maven.enginehub.org/repo/</url>
         </repository>
         <repository>
+            <id>placeholderapi</id>
+            <url>https://repo.extendedclip.com/releases/</url>
+        </repository>
+        <repository>
             <id>jitpack.io</id>
             <url>https://jitpack.io</url>
-        </repository>
-        <repository>
-            <id>placeholderapi</id>
-            <url>https://repo.extendedclip.com/content/repositories/placeholderapi/</url>
-        </repository>
-        <repository>
-            <id>minecraft-repo</id>
-            <url>https://libraries.minecraft.net/</url>
-        </repository>
-        <repository>
-            <id>spigotmc-repo</id>
-            <url>https://hub.spigotmc.org/nexus/content/repositories/snapshots/</url>
-        </repository>
-        <repository>
-            <id>sonatype</id>
-            <url>https://oss.sonatype.org/content/groups/public/</url>
-        </repository>
-        <repository>
-            <id>nexus</id>
-            <url>https://mvn.lumine.io/repository/maven-public/</url>
-        </repository>
-        <repository>
-            <id>papermc</id>
-            <url>https://repo.papermc.io/repository/maven-public/</url>
         </repository>
     </repositories>
 
@@ -78,51 +77,155 @@
             <dependency>
                 <groupId>io.papermc.paper</groupId>
                 <artifactId>paper-api</artifactId>
-                <version>[26.2.build,)</version>
+                <version>${paper-api.version}</version>
                 <scope>provided</scope>
             </dependency>
             <dependency>
                 <groupId>dev.dejvokep</groupId>
                 <artifactId>boosted-yaml</artifactId>
-                <version>1.3.7</version>
+                <version>${boosted-yaml.version}</version>
             </dependency>
             <dependency>
                 <groupId>org.bstats</groupId>
                 <artifactId>bstats-bukkit</artifactId>
-                <version>3.1.0</version>
-            </dependency>
-            
-            <!-- Hooks -->
-            <dependency>
-                <groupId>com.github.RRS-9747</groupId>
-                <artifactId>DiscordUtils</artifactId>
-                <version>3.2.1</version>
-                <scope>provided</scope>
+                <version>${bstats.version}</version>
             </dependency>
             <dependency>
-                <groupId>me.clip</groupId>
-                <artifactId>placeholderapi</artifactId>
-                <version>2.11.7</version>
-                <scope>provided</scope>
-            </dependency>
-            <dependency>
-                <groupId>com.sk89q.worldguard</groupId>
-                <artifactId>worldguard-bukkit</artifactId>
-                <version>7.1.0-SNAPSHOT</version>
-                <scope>provided</scope>
-            </dependency>
-            <dependency>
-                <groupId>org.geysermc.geyser</groupId>
-                <artifactId>api</artifactId>
-                <version>2.8.3-SNAPSHOT</version>
+                <groupId>com.zaxxer</groupId>
+                <artifactId>HikariCP</artifactId>
+                <version>${hikaricp.version}</version>
                 <scope>provided</scope>
             </dependency>
             <dependency>
                 <groupId>org.json</groupId>
                 <artifactId>json</artifactId>
-                <version>20250517</version>
+                <version>${json.version}</version>
+                <scope>provided</scope>
+            </dependency>
+
+            <!-- Hooks -->
+            <dependency>
+                <groupId>com.github.RRS-9747</groupId>
+                <artifactId>DiscordUtils</artifactId>
+                <version>${discordutils.version}</version>
+                <scope>provided</scope>
+            </dependency>
+            <dependency>
+                <groupId>net.dv8tion</groupId>
+                <artifactId>JDA</artifactId>
+                <version>${jda.version}</version>
+                <scope>provided</scope>
+                <exclusions>
+                    <exclusion>
+                        <groupId>club.minnced</groupId>
+                        <artifactId>opus-java</artifactId>
+                    </exclusion>
+                    <exclusion>
+                        <groupId>org.slf4j</groupId>
+                        <artifactId>slf4j-api</artifactId>
+                    </exclusion>
+                </exclusions>
+            </dependency>
+            <dependency>
+                <groupId>me.clip</groupId>
+                <artifactId>placeholderapi</artifactId>
+                <version>${placeholderapi.version}</version>
+                <scope>provided</scope>
+            </dependency>
+            <dependency>
+                <groupId>com.sk89q.worldguard</groupId>
+                <artifactId>worldguard-bukkit</artifactId>
+                <version>${worldguard.version}</version>
+                <scope>provided</scope>
+            </dependency>
+            <dependency>
+                <groupId>org.geysermc.geyser</groupId>
+                <artifactId>api</artifactId>
+                <version>${geyser.version}</version>
+                <scope>provided</scope>
+            </dependency>
+            <dependency>
+                <groupId>org.geysermc.cumulus</groupId>
+                <artifactId>cumulus</artifactId>
+                <version>${cumulus.version}</version>
+                <scope>provided</scope>
+            </dependency>
+            <dependency>
+                <groupId>com.github.MilkBowl</groupId>
+                <artifactId>VaultAPI</artifactId>
+                <version>${vault.version}</version>
+                <scope>provided</scope>
+                <exclusions>
+                    <exclusion>
+                        <groupId>org.bukkit</groupId>
+                        <artifactId>bukkit</artifactId>
+                    </exclusion>
+                </exclusions>
             </dependency>
         </dependencies>
     </dependencyManagement>
+
+    <build>
+        <resources>
+            <resource>
+                <directory>src/main/resources</directory>
+                <filtering>true</filtering>
+            </resource>
+        </resources>
+
+        <pluginManagement>
+            <plugins>
+                <plugin>
+                    <groupId>org.apache.maven.plugins</groupId>
+                    <artifactId>maven-compiler-plugin</artifactId>
+                    <version>3.16.0</version>
+                </plugin>
+                <plugin>
+                    <groupId>org.apache.maven.plugins</groupId>
+                    <artifactId>maven-resources-plugin</artifactId>
+                    <version>3.4.0</version>
+                </plugin>
+                <plugin>
+                    <groupId>org.apache.maven.plugins</groupId>
+                    <artifactId>maven-shade-plugin</artifactId>
+                    <version>3.6.2</version>
+                    <configuration>
+                        <createDependencyReducedPom>false</createDependencyReducedPom>
+                        <relocations>
+                            <relocation>
+                                <pattern>org.bstats</pattern>
+                                <shadedPattern>me.rrs.lib.bstats</shadedPattern>
+                            </relocation>
+                            <relocation>
+                                <pattern>dev.dejvokep.boostedyaml</pattern>
+                                <shadedPattern>me.rrs.lib.boostedyaml</shadedPattern>
+                            </relocation>
+                        </relocations>
+                        <filters>
+                            <filter>
+                                <artifact>*:*</artifact>
+                                <excludes>
+                                    <exclude>META-INF/*.SF</exclude>
+                                    <exclude>META-INF/*.DSA</exclude>
+                                    <exclude>META-INF/*.RSA</exclude>
+                                    <exclude>META-INF/MANIFEST.MF</exclude>
+                                    <exclude>module-info.class</exclude>
+                                    <exclude>META-INF/versions/*/module-info.class</exclude>
+                                </excludes>
+                            </filter>
+                        </filters>
+                    </configuration>
+                    <executions>
+                        <execution>
+                            <phase>package</phase>
+                            <goals>
+                                <goal>shade</goal>
+                            </goals>
+                        </execution>
+                    </executions>
+                </plugin>
+            </plugins>
+        </pluginManagement>
+    </build>
 
 </project>

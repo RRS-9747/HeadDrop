@@ -4,7 +4,6 @@ import me.rrs.headdrop.HeadDrop;
 import me.rrs.headdrop.util.SkullCreator;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
-import org.bukkit.ChatColor;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.inventory.ItemStack;
@@ -1805,69 +1804,55 @@ public enum EntityHead {
       private final String sound;
       private final String headHash;
       private final UUID headUUID;
-
-      final HeadDrop instance = HeadDrop.getInstance();
+      private final NamespacedKey defaultSoundKey;
+      private final Component displayName;
 
       EntityHead(String name, String sound, String headHash) {
             this.name = name;
             this.sound = sound;
             this.headHash = headHash;
             this.headUUID = UUID.nameUUIDFromBytes(headHash.getBytes());
+            this.defaultSoundKey = NamespacedKey.minecraft(sound);
+            String formattedName = (name.substring(0, 1).toUpperCase() + name.substring(1).toLowerCase())
+                        .replace('_', ' ') + "'s Head";
+            this.displayName = Component.text(formattedName, NamedTextColor.YELLOW)
+                        .decoration(net.kyori.adventure.text.format.TextDecoration.ITALIC, false);
       }
 
       public ItemStack getSkull() {
-            ItemStack skull = null;
-            if (this.name().equals("CREEPER")) {
-                  try {
-                        skull = new ItemStack(Material.valueOf("CREEPER_HEAD"));
-                  } catch (IllegalArgumentException e) {
-                        skull = new ItemStack(Material.valueOf("SKULL_ITEM"), 1, (short) 4);
-                  }
-            } else if (this.name().equals("ZOMBIE")) {
-                  try {
-                        skull = new ItemStack(Material.valueOf("ZOMBIE_HEAD"));
-                  } catch (IllegalArgumentException e) {
-                        skull = new ItemStack(Material.valueOf("SKULL_ITEM"), 1, (short) 2);
-                  }
-            } else if (this.name().equals("SKELETON")) {
-                  try {
-                        skull = new ItemStack(Material.valueOf("SKELETON_SKULL"));
-                  } catch (IllegalArgumentException e) {
-                        skull = new ItemStack(Material.valueOf("SKULL_ITEM"), 1, (short) 0);
-                  }
-            } else if (this.name().equals("WITHER_SKELETON")) {
-                  try {
-                        skull = new ItemStack(Material.valueOf("WITHER_SKELETON_SKULL"));
-                  } catch (IllegalArgumentException e) {
-                        skull = new ItemStack(Material.valueOf("SKULL_ITEM"), 1, (short) 1);
-                  }
-            } else {
-                  skull = SkullCreator.createSkullWithBase64(headHash, headUUID);
-            }
-            if (skull.getType().equals(Material.PLAYER_HEAD)) {
-                  SkullMeta meta = (SkullMeta) skull.getItemMeta();
-                  try {
-                        if (instance.getConfiguration().getString(name + ".Sound", "default").equals("default")) {
-                              meta.setNoteBlockSound(NamespacedKey.minecraft(sound));
-                        } else
-                              meta.setNoteBlockSound(NamespacedKey
-                                          .minecraft(instance.getConfiguration().getString(name + ".Sound")));
-                  } catch (NoSuchMethodError ignored) {
-                  }
-                  skull.setItemMeta(meta);
-            }
-            if (!HeadDrop.getInstance().getConfiguration().getBoolean(name + ".Drop")) {
+            HeadDrop plugin = HeadDrop.getInstance();
+            var cfg = plugin != null ? plugin.getConfiguration() : null;
+            if (cfg != null && !cfg.getBoolean(name + ".Drop")) {
                   return null;
             }
 
+            ItemStack skull = switch (this.name()) {
+                  case "CREEPER" -> new ItemStack(Material.CREEPER_HEAD);
+                  case "ZOMBIE" -> new ItemStack(Material.ZOMBIE_HEAD);
+                  case "SKELETON" -> new ItemStack(Material.SKELETON_SKULL);
+                  case "WITHER_SKELETON" -> new ItemStack(Material.WITHER_SKELETON_SKULL);
+                  default -> SkullCreator.createSkullWithBase64(headHash, headUUID);
+            };
+            if (skull == null) {
+                  return null;
+            }
             ItemMeta meta = skull.getItemMeta();
-            String formattedName = name.substring(0, 1).toUpperCase() + name.substring(1).toLowerCase();
-            formattedName = formattedName.replaceAll("_", " ") + "'s Head";
-            Component displayName = Component.text(formattedName, NamedTextColor.YELLOW)
-                        .decoration(net.kyori.adventure.text.format.TextDecoration.ITALIC, false);
-            meta.displayName(displayName);
-
-            skull.setItemMeta(meta);
+            if (meta != null) {
+                  if (meta instanceof SkullMeta skullMeta) {
+                        try {
+                              String configuredSound = cfg != null ? cfg.getString(name + ".Sound", "default") : "default";
+                              NamespacedKey soundKey = "default".equals(configuredSound)
+                                          ? defaultSoundKey
+                                          : NamespacedKey.minecraft(configuredSound);
+                              if (soundKey != null) {
+                                    skullMeta.setNoteBlockSound(soundKey);
+                              }
+                        } catch (NoSuchMethodError ignored) {
+                        }
+                  }
+                  meta.displayName(displayName);
+                  skull.setItemMeta(meta);
+            }
             return skull;
       }
 

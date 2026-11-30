@@ -9,12 +9,25 @@ import org.bukkit.inventory.ItemStack;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.stream.Collectors;
-import java.util.stream.IntStream;
 
 public class HeadDropExpansion extends PlaceholderExpansion {
-    private static List<Map.Entry<String, Integer>> leaderboardCache = null;
-    private static long lastCacheUpdate = 0;
+    private static volatile List<Map.Entry<String, Integer>> leaderboardCache = Collections.emptyList();
+    private static volatile long lastCacheUpdate = 0;
+    private static final AtomicBoolean leaderboardRefreshing = new AtomicBoolean(false);
+
+    private record CachedPoints(int value, long timestamp) {}
+    private static final Map<UUID, CachedPoints> pointsCache = new ConcurrentHashMap<>();
+    private static final long POINTS_CACHE_TTL_MS = 5000L;
+
+    private static final String[] CHANCE_PERMISSIONS = new String[101];
+    static {
+        for (int i = 1; i <= 100; i++) {
+            CHANCE_PERMISSIONS[i] = "headdrop.chance" + i;
+        }
+    }
     @Override
     public @NotNull String getIdentifier() {
         return "headdrop";
@@ -34,10 +47,7 @@ public class HeadDropExpansion extends PlaceholderExpansion {
     public String onRequest(OfflinePlayer player, String params) {
         if (params.equals("points") || params.equals("headcount")) {
             if (player == null) return "0";
-            if (HeadDrop.getInstance().getDatabase() != null) {
-                return String.valueOf(HeadDrop.getInstance().getDatabase().getDataByUuid(player.getUniqueId().toString()));
-            }
-            return "0";
+            return String.valueOf(getCachedPoints(player.getUniqueId()));
         }
 
         // Leaderboard Placeholders: %headdrop_top_name_1%, %headdrop_top_points_1%
@@ -48,9 +58,10 @@ public class HeadDropExpansion extends PlaceholderExpansion {
             
             try {
                 int rank = Integer.parseInt(parts[2]);
-                if (rank < 1 || rank > leaderboardCache.size()) return "N/A";
+                List<Map.Entry<String, Integer>> cache = leaderboardCache;
+                if (rank < 1 || rank > cache.size()) return "N/A";
                 
-                Map.Entry<String, Integer> entry = leaderboardCache.get(rank - 1);
+                Map.Entry<String, Integer> entry = cache.get(rank - 1);
                 if (parts[1].equals("name")) return entry.getKey();
                 if (parts[1].equals("points")) return String.valueOf(entry.getValue());
             } catch (NumberFormatException ignored) {}
@@ -84,19 +95,52 @@ public class HeadDropExpansion extends PlaceholderExpansion {
         return "";
     }
 
+    private int getCachedPoints(UUID uuid) {
+        long now = System.currentTimeMillis();
+        CachedPoints cached = pointsCache.get(uuid);
+        if (cached != null && now - cached.timestamp() < POINTS_CACHE_TTL_MS) {
+            return cached.value();
+        }
+        var plugin = HeadDrop.getInstance();
+        var db = plugin != null ? plugin.getDatabase() : null;
+        if (db == null) return 0;
+
+        if (pointsCache.size() > 2048) {
+            pointsCache.clear();
+        }
+        if (cached == null) {
+            pointsCache.put(uuid, new CachedPoints(0, now));
+        } else {
+            pointsCache.put(uuid, new CachedPoints(cached.value(), now));
+        }
+        plugin.runAsync(() -> {
+            int val = db.getDataByUuid(uuid.toString());
+            pointsCache.put(uuid, new CachedPoints(val, System.currentTimeMillis()));
+        });
+        return cached != null ? cached.value() : 0;
+    }
+
     private void updateLeaderboardCache() {
         long now = System.currentTimeMillis();
-        // Cache leaderboard for 30 seconds to prevent heavy DB hits
-        if (leaderboardCache == null || now - lastCacheUpdate > 30000) {
-            if (HeadDrop.getInstance().getDatabase() != null) {
-                Map<String, Integer> data = HeadDrop.getInstance().getDatabase().getPlayerData();
-                leaderboardCache = data.entrySet().stream()
-                        .sorted(Map.Entry.<String, Integer>comparingByValue().reversed())
-                        .collect(Collectors.toList());
-                lastCacheUpdate = now;
-            } else {
-                leaderboardCache = new ArrayList<>();
+        // Cache leaderboard for 30 seconds and refresh asynchronously to avoid blocking main thread
+        if (now - lastCacheUpdate > 30000 && leaderboardRefreshing.compareAndSet(false, true)) {
+            var plugin = HeadDrop.getInstance();
+            var db = plugin != null ? plugin.getDatabase() : null;
+            if (db == null) {
+                leaderboardRefreshing.set(false);
+                return;
             }
+            plugin.runAsync(() -> {
+                try {
+                    Map<String, Integer> data = db.getPlayerData();
+                    leaderboardCache = data.entrySet().stream()
+                            .sorted(Map.Entry.<String, Integer>comparingByValue().reversed())
+                            .collect(Collectors.toList());
+                    lastCacheUpdate = System.currentTimeMillis();
+                } finally {
+                    leaderboardRefreshing.set(false);
+                }
+            });
         }
     }
 
@@ -110,10 +154,12 @@ public class HeadDropExpansion extends PlaceholderExpansion {
 
     private int getPermBonus(Player player) {
         if (!HeadDrop.getInstance().getConfiguration().getBoolean("Config.Enable-Perm-Chance", false)) return 0;
-        
-        return IntStream.rangeClosed(1, 100)
-                .filter(i -> player.hasPermission("headdrop.chance" + i))
-                .max()
-                .orElse(0);
+
+        for (int i = 100; i >= 1; i--) {
+            if (player.hasPermission(CHANCE_PERMISSIONS[i])) {
+                return i;
+            }
+        }
+        return 0;
     }
 }

@@ -14,24 +14,31 @@ import java.util.List;
 public class ItemUtils {
 
     public void addLore(ItemStack head, List<String> rawLore, Player killer) {
-        if (rawLore == null || rawLore.isEmpty()) return;
+        if (head == null || rawLore == null || rawLore.isEmpty()) return;
 
         ItemMeta itemMeta = head.getItemMeta();
-        List<Component> finalLore = new ArrayList<>();
+        if (itemMeta == null) return;
 
-        rawLore.forEach(lore -> {
-            if (!lore.equalsIgnoreCase("")) {
+        List<Component> finalLore = new ArrayList<>(rawLore.size());
+        String killerName = killer != null ? killer.getName() : "Unknown";
+        String dateStr = LocalDate.now().toString();
+        String weaponName = killer != null ? killer.getInventory().getItemInMainHand().getType().toString() : "Unknown";
+        boolean papiEnabled = Bukkit.getPluginManager().isPluginEnabled("PlaceholderAPI");
+        var serializer = net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer.legacyAmpersand();
+
+        for (String lore : rawLore) {
+            if (lore != null && !lore.isEmpty()) {
                 String processedLore = lore
-                        .replace("{KILLER}", killer != null ? killer.getName() : "Unknown")
-                        .replace("{DATE}", LocalDate.now().toString())
-                        .replace("{WEAPON}", killer != null ? killer.getInventory().getItemInMainHand().getType().toString() : "Unknown");
-                if (Bukkit.getPluginManager().isPluginEnabled("PlaceholderAPI")) {
-                    processedLore = killer != null ? PlaceholderAPI.setPlaceholders(killer, processedLore) : PlaceholderAPI.setPlaceholders(null, processedLore);
+                        .replace("{KILLER}", killerName)
+                        .replace("{DATE}", dateStr)
+                        .replace("{WEAPON}", weaponName);
+                if (papiEnabled) {
+                    processedLore = PlaceholderAPI.setPlaceholders(killer, processedLore);
                 }
-                finalLore.add(net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer.legacyAmpersand().deserialize(processedLore)
+                finalLore.add(serializer.deserialize(processedLore)
                         .decoration(net.kyori.adventure.text.format.TextDecoration.ITALIC, false));
             }
-        });
+        }
 
         itemMeta.lore(finalLore);
         head.setItemMeta(itemMeta);

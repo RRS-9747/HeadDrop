@@ -13,6 +13,7 @@ import java.io.File;
 import java.io.FileWriter;
 import java.io.IOException;
 import java.util.*;
+import java.util.logging.Level;
 
 public class MainCommand implements CommandExecutor, TabCompleter {
 
@@ -72,7 +73,7 @@ public class MainCommand implements CommandExecutor, TabCompleter {
                     Component message = miniMessage.deserialize("<green>[HeadDrop]</green> <reset>Reloaded");
                     sender.sendMessage(message);
                 } catch (IOException e) {
-                    e.printStackTrace();
+                    HeadDrop.getInstance().getLogger().log(Level.SEVERE, "Failed to reload configurations", e);
                 }
             } else {
                 lang.noPerm(player);
@@ -81,9 +82,9 @@ public class MainCommand implements CommandExecutor, TabCompleter {
             try {
                 HeadDrop.getInstance().getConfiguration().reload();
                 HeadDrop.getInstance().getLang().reload();
-                Bukkit.getLogger().info(HeadDrop.getInstance().getLang().getString("Reload"));
+                HeadDrop.getInstance().getLogger().info(HeadDrop.getInstance().getLang().getString("Reload"));
             } catch (IOException e) {
-                e.printStackTrace();
+                HeadDrop.getInstance().getLogger().log(Level.SEVERE, "Failed to reload configurations", e);
             }
         }
     }
@@ -138,9 +139,9 @@ public class MainCommand implements CommandExecutor, TabCompleter {
                     writer.write("Database: " + HeadDrop.getInstance().getConfiguration().getBoolean("Database.Online") + "\n");
                     writer.write("Premium: " + "True" + "\n");
                 }
-                Bukkit.getLogger().info("[HeadDrop-Debug] debug.txt file created!");
+                HeadDrop.getInstance().getLogger().info("[HeadDrop-Debug] debug.txt file created!");
             } catch (IOException e) {
-                e.printStackTrace();
+                HeadDrop.getInstance().getLogger().log(Level.SEVERE, "Failed to generate debug.txt", e);
             }
         }
     }
