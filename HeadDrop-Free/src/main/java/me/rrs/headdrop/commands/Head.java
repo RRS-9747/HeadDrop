@@ -15,20 +15,23 @@ public class Head implements CommandExecutor {
 
     @Override
     public boolean onCommand(@NotNull CommandSender sender, @NotNull Command cmd, @NotNull String label, @NotNull String[] args) {
-        if (sender instanceof Player player) {
-            ItemStack skull = SkullCreator.createSkullWithName((args.length > 0) ? args[0] : player.getName());
-            if (player.hasPermission("headdrop.head")) {
-                player.getInventory().addItem(skull);
-                String message = (args.length > 0) ? "Head-Success" : "MyHead-Success";
-                lang.msg("<green><bold>[HeadDrop]<reset>", message, (args.length > 0) ? "%player%" : "", (args.length > 0) ? args[0] : "", player);
-            } else {
-                lang.noPerm(player);
-            }
-        } else {
+        if (!(sender instanceof Player player)) {
             lang.pcmd();
+            return true;
+        }
+        if (!player.hasPermission("headdrop.head")) {
+            lang.noPerm(player);
+            return true;
         }
 
+        boolean other = args.length > 0;
+        String targetName = other ? args[0] : player.getName();
+        ItemStack skull = SkullCreator.createSkullWithName(targetName);
+        player.getInventory().addItem(skull).values()
+                .forEach(overflow -> player.getWorld().dropItem(player.getLocation(), overflow));
 
+        String messageKey = other ? "Head-Success" : "MyHead-Success";
+        lang.msg("<green><bold>[HeadDrop]<reset>", messageKey, other ? "%player%" : "", other ? targetName : "", player);
         return true;
     }
 }

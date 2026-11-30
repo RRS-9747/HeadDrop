@@ -1,80 +1,72 @@
 package me.rrs.headdrop.util;
 
 import me.rrs.headdrop.HeadDrop;
+import org.json.JSONObject;
+import org.json.JSONTokener;
 
+import java.io.IOException;
 import java.io.InputStream;
+import java.net.HttpURLConnection;
 import java.net.URI;
+import java.nio.charset.StandardCharsets;
+import java.util.Scanner;
 
 public class UpdateAPI {
+
+    private static final int TIMEOUT_MS = 5000;
+
     public boolean hasGithubUpdate(String owner, String repository) {
-        try {
-            java.net.HttpURLConnection connection = (java.net.HttpURLConnection) URI.create(
-                    "https://api.github.com/repos/" + owner + "/" + repository + "/releases/latest").toURL()
-                    .openConnection();
-            connection.setRequestMethod("GET");
-            connection.setRequestProperty("User-Agent", "HeadDrop");
-            try (java.io.InputStream inputStream = connection.getInputStream()) {
-                org.json.JSONObject response = new org.json.JSONObject(new org.json.JSONTokener(inputStream));
-                String currentVersion = HeadDrop.getInstance().getPluginMeta().getVersion();
-                String latestVersion = response.getString("tag_name");
-                return !currentVersion.equals(latestVersion);
-            }
-        } catch (Exception exception) {
-            HeadDrop.getInstance().getLogger().warning("Failed to check for updates: " + exception.getMessage());
-            return false;
-        }
+        String latest = getGithubVersion(owner, repository);
+        return !getCurrentVersion().equals(latest);
     }
 
     public String getGithubVersion(String owner, String repository) {
+        String current = getCurrentVersion();
         try {
-            java.net.HttpURLConnection connection = (java.net.HttpURLConnection) URI.create(
-                    "https://api.github.com/repos/" + owner + "/" + repository + "/releases/latest").toURL()
-                    .openConnection();
-            connection.setRequestMethod("GET");
-            connection.setRequestProperty("User-Agent", "HeadDrop");
-            try (java.io.InputStream inputStream = connection.getInputStream()) {
-                org.json.JSONObject response = new org.json.JSONObject(new org.json.JSONTokener(inputStream));
-                return response.getString("tag_name");
+            HttpURLConnection connection = openGetConnection(
+                    "https://api.github.com/repos/" + owner + "/" + repository + "/releases/latest");
+            try (InputStream inputStream = connection.getInputStream()) {
+                JSONObject response = new JSONObject(new JSONTokener(inputStream));
+                return response.optString("tag_name", current);
+            } finally {
+                connection.disconnect();
             }
         } catch (Exception exception) {
-            return HeadDrop.getInstance().getPluginMeta().getVersion();
+            return current;
         }
     }
 
     public boolean hasSpigotUpdate(String resourceId) {
-        boolean hasUpdate = false;
-        try {
-            java.net.HttpURLConnection connection = (java.net.HttpURLConnection) URI
-                    .create("https://api.spigotmc.org/legacy/update.php?resource=" + resourceId).toURL()
-                    .openConnection();
-            connection.setRequestMethod("GET");
-            connection.setRequestProperty("User-Agent", "HeadDrop");
-            try (InputStream inputStream = connection.getInputStream();
-                    java.util.Scanner scanner = new java.util.Scanner(inputStream)) {
-                if (scanner.hasNext())
-                    hasUpdate = !HeadDrop.getInstance().getPluginMeta().getVersion().equalsIgnoreCase(scanner.next());
-            }
-        } catch (Exception exception) {
-            hasUpdate = false;
-        }
-        return hasUpdate;
+        String latest = getSpigotVersion(resourceId);
+        return !getCurrentVersion().equalsIgnoreCase(latest);
     }
 
     public String getSpigotVersion(String resourceId) {
-        String newVersion = HeadDrop.getInstance().getPluginMeta().getVersion();
+        String current = getCurrentVersion();
         try {
-            java.net.HttpURLConnection connection = (java.net.HttpURLConnection) URI
-                    .create("https://api.spigotmc.org/legacy/update.php?resource=" + resourceId).toURL()
-                    .openConnection();
-            connection.setRequestMethod("GET");
-            connection.setRequestProperty("User-Agent", "HeadDrop");
+            HttpURLConnection connection = openGetConnection(
+                    "https://api.spigotmc.org/legacy/update.php?resource=" + resourceId);
             try (InputStream inputStream = connection.getInputStream();
-                    java.util.Scanner scanner = new java.util.Scanner(inputStream)) {
-                if (scanner.hasNext())
-                    newVersion = String.valueOf(scanner.next());
+                 Scanner scanner = new Scanner(inputStream, StandardCharsets.UTF_8)) {
+                return scanner.hasNext() ? scanner.next() : current;
+            } finally {
+                connection.disconnect();
             }
         } catch (Exception exception) {
+            return current;
         }
-        return newVersion;
+    }
+
+    private static HttpURLConnection openGetConnection(String url) throws IOException {
+        HttpURLConnection connection = (HttpURLConnection) URI.create(url).toURL().openConnection();
+        connection.setRequestMethod("GET");
+        connection.setConnectTimeout(TIMEOUT_MS);
+        connection.setReadTimeout(TIMEOUT_MS);
+        connection.setRequestProperty("User-Agent", "HeadDrop");
+        return connection;
+    }
+
+    private static String getCurrentVersion() {
+        return HeadDrop.getInstance().getPluginMeta().getVersion();
     }
 }

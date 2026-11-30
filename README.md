@@ -13,7 +13,7 @@ A lightweight, fully customizable player & mob head drop plugin for **Paper** an
 
 ## Features
 
-- **Player & 890+ Mob / Variant Heads** — Supports players, mobs, and detailed mob variants (axolotls, bees, cats with collar colors, copper golems, foxes, frogs, goats, horses, llamas, pandas, parrots, rabbits, sheep + `jeb_`, shulkers, tropical fish, villagers & zombie villagers, wolves, happy ghasts, nautilus, camel husk, parched, sulfur cube, and more).
+- **Player & 900+ Mob / Variant Heads** — Supports players, mobs, and detailed mob variants (axolotls, bees, cats with collar colors, copper golems, foxes, frogs, goats, horses, llamas, pandas, parrots, rabbits, sheep + `jeb_`, shulkers, tropical fish, villagers & zombie villagers, wolves, happy ghasts, nautilus, camel husk, parched, sulfur cube, and more).
 - **Flexible Drop Chance System** — Per-mob drop toggles, drop percentages, optional Looting enchantment bonus, permission-based chance bonuses (`headdrop.chance.1`–`headdrop.chance.100`), required weapon whitelist, baby mob toggle, spawner mob nerf, and per-world disabling.
 - **Persistent Names & Lore** — Customizable head lore with `{KILLER}`, `{DATE}`, `{WEAPON}`, and PlaceholderAPI support. Display names and lore persist when HeadDrop heads are placed and broken without interfering with custom heads from other plugins.
 - **Note Block Sounds** — Configurable mob note block sounds per head.

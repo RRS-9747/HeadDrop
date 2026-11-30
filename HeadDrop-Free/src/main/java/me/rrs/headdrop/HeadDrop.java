@@ -23,8 +23,6 @@ import org.bukkit.Bukkit;
 import org.bukkit.plugin.PluginManager;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.scheduler.BukkitRunnable;
-import org.geysermc.geyser.api.GeyserApi;
-import org.geysermc.geyser.api.event.lifecycle.GeyserDefineCustomSkullsEvent;
 
 import java.io.File;
 import java.io.IOException;
@@ -122,10 +120,15 @@ public class HeadDrop extends JavaPlugin {
     }
 
     private void setupDatabase() {
-        database = new Database();
-        database.setupDataSource();
-        database.createTable();
-        database.cleanupOldData(config.getInt("Database.Cleanup", 30));
+        try {
+            database = new Database();
+            database.setupDataSource();
+            database.createTable();
+            database.cleanupOldData(config.getInt("Database.Cleanup", 30));
+        } catch (Exception e) {
+            getLogger().log(Level.SEVERE, "Failed to initialize database! Database features will be disabled.", e);
+            database = null;
+        }
     }
 
     private void initializeWorldGuardSupport() {
@@ -171,11 +174,8 @@ public class HeadDrop extends JavaPlugin {
     }
 
     private void registerGeyserHook() {
-        if (Bukkit.getPluginManager().isPluginEnabled("Geyser-Spigot")) {
-            GeyserApi.api().eventBus().subscribe(
-                    new GeyserMC(),
-                    GeyserDefineCustomSkullsEvent.class,
-                    GeyserMC::onDefineCustomSkulls);
+        if (GeyserMC.isGeyserEnabled()) {
+            GeyserMC.register();
             logInfo("Hooked into Geyser!");
         }
     }
@@ -202,20 +202,28 @@ public class HeadDrop extends JavaPlugin {
 
     private void checkForUpdates() {
         UpdateAPI updateAPI = new UpdateAPI();
-        String newVersion = updateAPI.getGithubVersion("RRS-9747", "HeadDrop");
-        if (!getPluginMeta().getVersion().equals(newVersion)) {
+        String currentVersion = normalizeVersion(getPluginMeta().getVersion());
+        String newVersion = normalizeVersion(updateAPI.getGithubVersion("RRS-9747", "HeadDrop"));
+        if (!currentVersion.equalsIgnoreCase(newVersion)) {
             notifyPlayers(newVersion);
             logUpdateInfo(newVersion);
         }
+    }
+
+    private static String normalizeVersion(String version) {
+        if (version == null) return "";
+        return version.trim().replaceFirst("^[vV]", "");
     }
 
     private void notifyPlayers(String newVersion) {
         String[] message = createUpdateMessage(newVersion);
         for (Player p : Bukkit.getOnlinePlayers()) {
             if (p.hasPermission("headdrop.notify")) {
-                for (String line : message) {
-                    p.sendMessage(line);
-                }
+                runForPlayer(p, () -> {
+                    for (String line : message) {
+                        p.sendMessage(line);
+                    }
+                });
             }
         }
     }
@@ -250,6 +258,14 @@ public class HeadDrop extends JavaPlugin {
         }
     }
 
+    public void runGlobal(Runnable task) {
+        if (IS_FOLIA) {
+            getServer().getGlobalRegionScheduler().run(this, scheduledTask -> task.run());
+        } else {
+            getServer().getScheduler().runTask(this, task);
+        }
+    }
+
     public void runForPlayer(Player player, Runnable task) {
         if (player == null || !player.isOnline()) {
             return;
@@ -279,10 +295,6 @@ public class HeadDrop extends JavaPlugin {
         if (config == null || config.getBoolean("Config.Debug", false)) {
             getLogger().info(message);
         }
-    }
-
-    private void logSevere(String message) {
-        getLogger().severe(message);
     }
 
     /**

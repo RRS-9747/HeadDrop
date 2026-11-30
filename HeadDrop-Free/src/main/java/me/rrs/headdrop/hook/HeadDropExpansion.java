@@ -40,7 +40,12 @@ public class HeadDropExpansion extends PlaceholderExpansion {
 
     @Override
     public @NotNull String getVersion() {
-        return "1.0";
+        return HeadDrop.getInstance().getPluginMeta().getVersion();
+    }
+
+    @Override
+    public boolean persist() {
+        return true;
     }
 
     @Override

@@ -29,16 +29,16 @@ Database: #Database function
   Cleanup: 30  #Auto cleanup database if player is inactive for x days
 
 # Effects: #Show a particle effect on head drop (Premium version only)
-  Enabled: true
-  Particle: FLAME
-  Count: 10
-  OffsetX: 0.5
-  OffsetY: 0.5
-  OffsetZ: 0.5
-  Speed: 0.1
-  Sound: ENTITY_PLAYER_LEVELUP
-  Volume: 1.0
-  Pitch: 1.0
+#   Enabled: true
+#   Particle: FLAME
+#   Count: 10
+#   OffsetX: 0.5
+#   OffsetY: 0.5
+#   OffsetZ: 0.5
+#   Speed: 0.1
+#   Sound: ENTITY_PLAYER_LEVELUP
+#   Volume: 1.0
+#   Pitch: 1.0
 
 Lores: # add a blank line/lore if you want to disable lore.
   - "Killed by {KILLER}"
