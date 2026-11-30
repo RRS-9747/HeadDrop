@@ -36,7 +36,7 @@ A lightweight, fully customizable player & mob head drop plugin for **Paper** an
 3. Drop the JAR into your server's `plugins/` folder and restart the server.
 4. Edit `plugins/HeadDrop/config.yml` and `plugins/HeadDrop/lang.yml`, then run `/headdrop reload`.
 
-For full configuration details, check the [Wiki](https://github.com/RRS-9747/HeadDrop/wiki/HeadDrop-Wiki).
+For full configuration details, check the [Wiki](https://github.com/RRS-9747/HeadDrop/wiki).
 
 ---
 
