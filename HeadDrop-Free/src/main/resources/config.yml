@@ -631,3 +631,9 @@ SULFUR_CUBE:
   Chance: 50.00
   Sound: "default"
   Point: 1
+
+FROSTBITE:
+  Drop: true
+  Chance: 50.00
+  Sound: "default"
+  Point: 1

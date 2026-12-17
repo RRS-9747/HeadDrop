@@ -53,8 +53,8 @@ final class EntityHeadResolver {
             EntityHead.ALLAY, EntityHead.ARMADILLO, EntityHead.BAT, EntityHead.BLAZE,
             EntityHead.BREEZE, EntityHead.CAMEL, EntityHead.CAMEL_HUSK, EntityHead.CAVE_SPIDER,
             EntityHead.COD, EntityHead.CREAKING, EntityHead.DOLPHIN, EntityHead.DONKEY,
-            EntityHead.DROWNED, EntityHead.ELDER_GUARDIAN, EntityHead.ENDERMAN, EntityHead.ENDERMITE,
-            EntityHead.EVOKER, EntityHead.GIANT, EntityHead.GLOW_SQUID, EntityHead.GUARDIAN,
+            EntityHead.DROWNED, EntityHead.ELDER_GUARDIAN, EntityHead.ENDERMITE,
+            EntityHead.EVOKER, EntityHead.FROSTBITE, EntityHead.GIANT, EntityHead.GLOW_SQUID, EntityHead.GUARDIAN,
             EntityHead.HOGLIN, EntityHead.HUSK, EntityHead.ILLUSIONER, EntityHead.MULE,
             EntityHead.NAUTILUS, EntityHead.PARCHED, EntityHead.PHANTOM, EntityHead.PIGLIN,
             EntityHead.PIGLIN_BRUTE, EntityHead.PILLAGER, EntityHead.POLAR_BEAR, EntityHead.PUFFERFISH,
@@ -90,6 +90,8 @@ final class EntityHeadResolver {
         // Variant & state-aware mobs
         put(resolvers, "CREEPER", entity -> ((Creeper) entity).isPowered()
                 ? EntityHead.CREEPER_CHARGED.getSkull() : EntityHead.CREEPER.getSkull());
+        put(resolvers, "ENDERMAN", entity -> ((Enderman) entity).isScreaming()
+                ? EntityHead.ENDERMAN_SCREAMING.getSkull() : EntityHead.ENDERMAN.getSkull());
         put(resolvers, "BEE", this::resolveBee);
         put(resolvers, "PANDA", entity -> EntityHead.getGenericSkull("PANDA", ((Panda) entity).getMainGene().name()));
         put(resolvers, "MOOSHROOM", entity -> ((MushroomCow) entity).getVariant() == MushroomCow.Variant.BROWN
@@ -103,7 +105,7 @@ final class EntityHeadResolver {
         put(resolvers, "FOX", this::resolveFox);
         put(resolvers, "CAT", this::resolveCat);
         put(resolvers, "AXOLOTL", entity -> EntityHead.getGenericSkull("AXOLOTL", ((Axolotl) entity).getVariant().name()));
-        put(resolvers, "HORSE", entity -> EntityHead.getGenericSkull("HORSE", ((Horse) entity).getColor().name()));
+        put(resolvers, "HORSE", this::resolveHorse);
         put(resolvers, "SHEEP", this::resolveSheep);
         put(resolvers, "WOLF", this::resolveWolf);
         put(resolvers, "RABBIT", this::resolveRabbit);
@@ -215,6 +217,19 @@ final class EntityHeadResolver {
         }
         DyeColor color = sheep.getColor();
         return EntityHead.getGenericSkull("SHEEP", color != null ? color.name() : "WHITE");
+    }
+
+    private ItemStack resolveHorse(LivingEntity entity) {
+        Horse horse = (Horse) entity;
+        String color = horse.getColor().name();
+        Horse.Style style = horse.getStyle();
+        if (style != Horse.Style.NONE) {
+            try {
+                return EntityHead.valueOf("HORSE_" + color + "_" + style.name()).getSkull();
+            } catch (IllegalArgumentException ignored) {
+            }
+        }
+        return EntityHead.getGenericSkull("HORSE", color);
     }
 
     private ItemStack resolveWolf(LivingEntity entity) {
